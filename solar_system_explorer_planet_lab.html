@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar System Explorer & Planet Lab</title>
+    <style>
+        /* =====================================================================
+           CLEAN, UNCLUTTERED DESIGN SYSTEM & VARIABLES
+           ===================================================================== */
+        :root {
+            --bg-space: #0b1021;
+            --bg-surface: #121933;
+            --bg-surface-elevated: #182244;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-focus: rgba(96, 165, 250, 0.55);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #38bdf8;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --accent-rose: #fb7185;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-soft: 0 10px 30px rgba(2, 6, 23, 0.55);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-space);
+            background-image: radial-gradient(circle at 20% 15%, #131c3d 0%, #0b1021 60%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* =====================================================================
+           TOP NAVIGATION & PROGRESS HEADER
+           ===================================================================== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(11, 16, 33, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #d97706);
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .brand p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        /* Stage Navigation Tabs */
+        .stage-nav {
+            display: flex;
+            background: var(--bg-surface);
+            padding: 4px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            gap: 4px;
+        }
+
+        .stage-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .stage-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .stage-btn.active {
+            background: var(--accent-blue);
+            color: #061224;
+            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+        }
+
+        .stage-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .stage-btn.active .stage-num {
+            background: rgba(6, 18, 36, 0.18);
+        }
+
+        /* Score & Overall Progress Pill */
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 110px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-surface-elevated);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .score-pill {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--accent-amber);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* =====================================================================
+           MAIN CONTAINER & SHARED COMPONENTS
+           ===================================================================== */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 20px 48px;
+        }
+
+        .stage-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .stage-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stage-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stage-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .stage-header p {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .btn {
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 9px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface-elevated);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            border-color: var(--border-focus);
+            background: #202d56;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: #061224;
+            border-color: transparent;
+        }
+
+        .btn-primary:hover {
+            background: #7dd3fc;
+        }
+
+        /* Subtle Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-focus);
+            color: var(--text-primary);
+            padding: 11px 20px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 50;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success { border-color: var(--accent-green); color: #a7f3d0; }
+        .toast.error { border-color: var(--accent-rose); color: #fecdd3; }
+
+        /* =====================================================================
+           STAGE 1: LIVE SOLAR SYSTEM EXPLORER
+           ===================================================================== */
+        .explorer-grid {
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 22px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 920px) {
+            .explorer-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .canvas-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 11;
+            min-height: 360px;
+            background: radial-gradient(circle at center, #111936 0%, #080c1a 100%);
+            cursor: pointer;
+        }
+
+        #solar-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .controls-bar {
+            padding: 14px 18px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            background: rgba(18, 25, 51, 0.95);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+        }
+
+        input[type="range"] {
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+            width: 100px;
+        }
+
+        .toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            padding: 6px 11px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .toggle-pill input {
+            accent-color: var(--accent-blue);
+        }
+
+        /* Planet Info Card (Right Panel) */
+        .info-panel {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .planet-hero {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .planet-badge-svg {
+            width: 68px;
+            height: 68px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .planet-type-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--accent-blue);
+            margin-bottom: 5px;
+        }
+
+        .planet-hero h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+        }
+
+        .stat-label {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-bottom: 3px;
+        }
+
+        .stat-value {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .fun-fact-box {
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+        }
+
+        .fun-fact-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+
+        .fun-fact-text {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .quick-planet-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-top: 8px;
+        }
+
+        .quick-planet-btn {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .quick-planet-btn:hover, .quick-planet-btn.active {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+            background: rgba(56, 189, 248, 0.16);
+        }
+
+        /* =====================================================================
+           STAGE 2: ARRANGE THE PLANETS (ORDER FROM THE SUN)
+           ===================================================================== */
+        .orbit-track-card {
+            padding: 24px;
+            margin-bottom: 22px;
+            overflow-x: auto;
+        }
+
+        .orbit-track {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 820px;
+            padding: 10px 4px;
+        }
+
+        .sun-anchor {
+            width: 74px;
+            height: 132px;
+            border-radius: var(--radius-md);
+            background: radial-gradient(circle at 25% 50%, #fef08a, #f59e0b 65%, #b45309);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #1c1002;
+            font-weight: 800;
+            font-size: 0.85rem;
+            box-shadow: 0 0 28px rgba(245, 158, 11, 0.4);
+            flex-shrink: 0;
+        }
+
+        .orbit-slot {
+            flex: 1;
+            min-width: 84px;
+            height: 132px;
+            border-radius: var(--radius-md);
+            border: 2px dashed rgba(148, 163, 184, 0.3);
+            background: rgba(24, 34, 68, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .orbit-slot:hover, .orbit-slot.drag-over {
+            border-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.12);
+        }
+
+        .orbit-slot.filled {
+            border-style: solid;
+            border-color: var(--accent-green);
+            background: rgba(52, 211, 153, 0.1);
+        }
+
+        .slot-order {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .orbit-slot.filled .slot-order {
+            color: var(--accent-green);
+        }
+
+        .slot-placeholder {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .planet-bank-card {
+            padding: 22px;
+        }
+
+        .bank-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .planet-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+            gap: 12px;
+        }
+
+        .planet-draggable {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 14px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .planet-draggable:hover {
+            transform: translateY(-3px);
+            border-color: var(--border-focus);
+        }
+
+        .planet-draggable.selected {
+            border: 2px solid var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+            transform: translateY(-3px);
+        }
+
+        .planet-draggable span {
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        /* =====================================================================
+           STAGE 3: FILL THE PLANETARY DETAILS
+           ===================================================================== */
+        .round-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .round-pills {
+            display: flex;
+            gap: 8px;
+        }
+
+        .round-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+
+        .round-pill.active {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .round-pill.done {
+            background: rgba(52, 211, 153, 0.15);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .chips-tray {
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .chips-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .fact-chip {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            padding: 9px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: grab;
+            user-select: none;
+            transition: all 0.18s ease;
+        }
+
+        .fact-chip:hover {
+            border-color: var(--border-focus);
+            transform: translateY(-2px);
+        }
+
+        .fact-chip.selected {
+            border: 2px solid var(--accent-blue);
+            background: rgba(56, 189, 248, 0.18);
+            color: #e0f2fe;
+        }
+
+        .details-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 780px) {
+            .details-cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .detail-planet-card {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .detail-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .detail-planet-id {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .detail-planet-id h4 {
+            font-size: 1.12rem;
+            font-weight: 700;
+        }
+
+        .detail-planet-id small {
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+        }
+
+        .detail-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .detail-field label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .fact-drop-slot {
+            min-height: 46px;
+            border-radius: var(--radius-md);
+            border: 2px dashed rgba(148, 163, 184, 0.3);
+            background: rgba(11, 16, 33, 0.55);
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .fact-drop-slot:hover, .fact-drop-slot.drag-over {
+            border-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .fact-drop-slot.filled {
+            border-style: solid;
+            border-color: var(--accent-green);
+            background: rgba(52, 211, 153, 0.12);
+            color: #d1fae5;
+            font-weight: 600;
+        }
+
+        .detail-select {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: var(--radius-md);
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .detail-select:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .detail-select.correct {
+            border-color: var(--accent-green);
+            background: rgba(52, 211, 153, 0.14);
+            color: #a7f3d0;
+        }
+
+        /* Shake feedback animation */
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .shake {
+            animation: gentleShake 0.32s ease;
+            border-color: var(--accent-rose) !important;
+        }
+
+        /* =====================================================================
+           SUMMARY COMPLETION MODAL
+           ===================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 18, 0.82);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 60;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .summary-modal {
+            max-width: 440px;
+            width: 100%;
+            padding: 32px 28px;
+            text-align: center;
+        }
+
+        .summary-badge {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: rgba(52, 211, 153, 0.16);
+            border: 2px solid var(--accent-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: var(--accent-green);
+        }
+
+        .summary-modal h3 {
+            font-size: 1.55rem;
+            margin-bottom: 8px;
+        }
+
+        .summary-modal p {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            margin-bottom: 22px;
+        }
+
+        .summary-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .metric-box {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 14px;
+        }
+
+        .metric-box strong {
+            display: block;
+            font-size: 1.35rem;
+            color: var(--accent-amber);
+        }
+
+        .metric-box span {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation & Progress Header -->
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true"></div>
+                <div>
+                    <h1>Solar System Explorer</h1>
+                    <p>Interactive Planet Lab</p>
+                </div>
+            </div>
+
+            <nav class="stage-nav" aria-label="Activity Modes">
+                <button class="stage-btn active" data-stage="1" onclick="switchStage(1)">
+                    <span class="stage-num">1</span> Live Orbits
+                </button>
+                <button class="stage-btn" data-stage="2" onclick="switchStage(2)">
+                    <span class="stage-num">2</span> Arrange Planets
+                </button>
+                <button class="stage-btn" data-stage="3" onclick="switchStage(3)">
+                    <span class="stage-num">3</span> Fill Details
+                </button>
+            </nav>
+
+            <div class="status-group">
+                <div class="progress-wrap">
+                    <div class="progress-label">
+                        <span>Progress</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+                <div class="score-pill" title="Current Points">
+                    <span>★</span>
+                    <span id="score-value">0</span> pts
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <main>
+        <!-- =================================================================
+             STAGE 1: LIVE SOLAR SYSTEM EXPLORER (REAL ORBIT ANIMATION)
+             ================================================================= -->
+        <section id="stage-1" class="stage-section active">
+            <div class="stage-header">
+                <div>
+                    <h2>Live Solar System Explorer</h2>
+                    <p>Click any orbiting planet to inspect its real astronomical properties and orbital motion.</p>
+                </div>
+                <button class="btn btn-primary" onclick="switchStage(2)">Next: Arrange Planets →</button>
+            </div>
+
+            <div class="explorer-grid">
+                <!-- Left: Smooth Real-Ratio Orbital Canvas -->
+                <div class="card canvas-card">
+                    <div class="canvas-wrap">
+                        <canvas id="solar-canvas"></canvas>
+                    </div>
+                    <div class="controls-bar">
+                        <div class="control-group">
+                            <button id="play-pause-btn" class="btn" onclick="togglePlayPause()">⏸ Pause</button>
+                            <label for="speed-slider">Speed: <strong id="speed-label" style="color:var(--text-primary)">1x</strong></label>
+                            <input type="range" id="speed-slider" min="1" max="10" value="1" oninput="updateOrbitSpeed(this.value)">
+                        </div>
+                        <div class="control-group">
+                            <label class="toggle-pill">
+                                <input type="checkbox" id="toggle-orbits" checked onchange="toggleOption('orbits', this.checked)">
+                                Orbit Lines
+                            </label>
+                            <label class="toggle-pill">
+                                <input type="checkbox" id="toggle-labels" checked onchange="toggleOption('labels', this.checked)">
+                                Labels
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Uncluttered Planet Info Card -->
+                <div class="card info-panel" id="planet-info-card">
+                    <div>
+                        <div class="planet-hero">
+                            <div class="planet-badge-svg" id="info-svg"></div>
+                            <div>
+                                <span class="planet-type-tag" id="info-type">Terrestrial Planet</span>
+                                <h3 id="info-name">Earth</h3>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid" style="margin-top: 18px;">
+                            <div class="stat-box">
+                                <div class="stat-label">Distance from Sun</div>
+                                <div class="stat-value" id="info-distance">1.00 AU (149.6M km)</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">Known Moons</div>
+                                <div class="stat-value" id="info-moons">1</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">Day Length (Rotation)</div>
+                                <div class="stat-value" id="info-day">24 hours</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">Year Length (Orbit)</div>
+                                <div class="stat-value" id="info-year">365.25 days</div>
+                            </div>
+                        </div>
+
+                        <div class="fun-fact-box" style="margin-top: 14px;">
+                            <div class="fun-fact-title">Key Planetary Feature</div>
+                            <div class="fun-fact-text" id="info-fact">Only known planet with liquid water oceans on its surface and life.</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 6px;">Quick Select Planet:</div>
+                        <div class="quick-planet-strip" id="quick-planet-strip"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             STAGE 2: ARRANGE THE PLANETS (ORDER FROM THE SUN)
+             ================================================================= -->
+        <section id="stage-2" class="stage-section">
+            <div class="stage-header">
+                <div>
+                    <h2>Arrange the Planets from the Sun</h2>
+                    <p>Drag each planet card into its proper orbital order (1st to 8th) — or click a planet, then click a slot.</p>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn" onclick="resetStage2()">↺ Reset</button>
+                    <button class="btn btn-primary" onclick="switchStage(3)">Next: Fill Details →</button>
+                </div>
+            </div>
+
+            <!-- Horizontal Orbital Track -->
+            <div class="card orbit-track-card">
+                <div class="orbit-track" id="orbit-track">
+                    <div class="sun-anchor">
+                        <span>☀️</span>
+                        <span>SUN</span>
+                    </div>
+                    <!-- 8 slots injected by JS -->
+                </div>
+            </div>
+
+            <!-- Shuffled Planet Cards -->
+            <div class="card planet-bank-card">
+                <div class="bank-title">
+                    <span>Planet Cards (Shuffled)</span>
+                    <span id="stage2-counter" style="color: var(--accent-blue);">0 / 8 Placed</span>
+                </div>
+                <div class="planet-cards-grid" id="planet-bank"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             STAGE 3: FILL THE PLANETARY DETAILS
+             ================================================================= -->
+        <section id="stage-3" class="stage-section">
+            <div class="stage-header">
+                <div>
+                    <h2>Fill the Planetary Details</h2>
+                    <p>Match each planet's defining feature chip and select its correct moon count.</p>
+                </div>
+                <button class="btn" onclick="resetStage3()">↺ Reset Round</button>
+            </div>
+
+            <div class="round-bar">
+                <div class="round-pills">
+                    <div class="round-pill active" id="round-pill-1">Round 1: Terrestrial Planets (Inner)</div>
+                    <div class="round-pill" id="round-pill-2">Round 2: Gas & Ice Giants (Outer)</div>
+                </div>
+                <div style="font-size: 0.84rem; color: var(--text-secondary); font-weight: 600;" id="stage3-counter">
+                    0 / 8 Fields Completed
+                </div>
+            </div>
+
+            <!-- Draggable / Clickable Feature Chips -->
+            <div class="card chips-tray">
+                <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">
+                    Planetary Feature Chips (Drag or click to select, then place into a planet card below):
+                </div>
+                <div class="chips-list" id="detail-chips-list"></div>
+            </div>
+
+            <!-- 4 Planet Detail Cards for Current Round -->
+            <div class="details-cards-grid" id="details-cards-grid"></div>
+        </section>
+    </main>
+
+    <!-- Final Completion Summary Modal -->
+    <div class="modal-backdrop" id="summary-modal" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+        <div class="card summary-modal">
+            <div class="summary-badge">★</div>
+            <h3 id="summary-title">Solar System Mastered!</h3>
+            <p>You explored live planetary orbits, ordered all 8 planets from the Sun, and completed every planetary profile.</p>
+            <div class="summary-metrics">
+                <div class="metric-box">
+                    <strong id="final-score">0</strong>
+                    <span>Total Points</span>
+                </div>
+                <div class="metric-box">
+                    <strong id="final-accuracy">100%</strong>
+                    <span>Accuracy</span>
+                </div>
+            </div>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px;" onclick="playAgain()">
+                ↺ Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           PLANETARY ASTRONOMICAL DATASET
+           ===================================================================== */
+        const PLANETS = [
+            {
+                id: 'mercury',
+                order: 1,
+                name: 'Mercury',
+                type: 'Terrestrial Planet',
+                group: 'terrestrial',
+                au: 0.39,
+                distanceText: '0.39 AU (57.9M km)',
+                dayLength: '58.6 Earth days',
+                yearLength: '88 Earth days',
+                orbitalPeriodYears: 0.241,
+                moons: '0',
+                moonOptions: ['0', '2', '14'],
+                color: '#a8a29e',
+                accent: '#d6d3d1',
+                radius: 5.5,
+                orbitIndex: 1,
+                fact: 'Closest to the Sun with extreme temperature swings (-180°C to 430°C).'
+            },
+            {
+                id: 'venus',
+                order: 2,
+                name: 'Venus',
+                type: 'Terrestrial Planet',
+                group: 'terrestrial',
+                au: 0.72,
+                distanceText: '0.72 AU (108.2M km)',
+                dayLength: '243 Earth days',
+                yearLength: '225 Earth days',
+                orbitalPeriodYears: 0.615,
+                moons: '0',
+                moonOptions: ['0', '1', '27'],
+                color: '#eab308',
+                accent: '#fef08a',
+                radius: 8,
+                orbitIndex: 2,
+                fact: 'Hottest planet due to a thick, runaway greenhouse CO₂ atmosphere.'
+            },
+            {
+                id: 'earth',
+                order: 3,
+                name: 'Earth',
+                type: 'Terrestrial Planet',
+                group: 'terrestrial',
+                au: 1.00,
+                distanceText: '1.00 AU (149.6M km)',
+                dayLength: '24 hours',
+                yearLength: '365.25 days',
+                orbitalPeriodYears: 1.0,
+                moons: '1',
+                moonOptions: ['0', '1', '2'],
+                color: '#3b82f6',
+                accent: '#34d399',
+                radius: 8.5,
+                orbitIndex: 3,
+                fact: 'Only known planet with liquid water oceans on its surface and life.'
+            },
+            {
+                id: 'mars',
+                order: 4,
+                name: 'Mars',
+                type: 'Terrestrial Planet',
+                group: 'terrestrial',
+                au: 1.52,
+                distanceText: '1.52 AU (227.9M km)',
+                dayLength: '24.6 hours',
+                yearLength: '687 Earth days',
+                orbitalPeriodYears: 1.881,
+                moons: '2',
+                moonOptions: ['0', '2', '16'],
+                color: '#ef4444',
+                accent: '#fca5a5',
+                radius: 6.8,
+                orbitIndex: 4,
+                fact: 'Home to Olympus Mons (tallest volcano) and red iron-oxide dust.'
+            },
+            {
+                id: 'jupiter',
+                order: 5,
+                name: 'Jupiter',
+                type: 'Gas Giant',
+                group: 'giant',
+                au: 5.20,
+                distanceText: '5.20 AU (778.5M km)',
+                dayLength: '9.9 hours',
+                yearLength: '11.9 Earth years',
+                orbitalPeriodYears: 11.86,
+                moons: '95',
+                moonOptions: ['16', '28', '95'],
+                color: '#d97706',
+                accent: '#fed7aa',
+                radius: 16,
+                orbitIndex: 5,
+                fact: 'Largest planet in the Solar System, famous for its Great Red Spot storm.'
+            },
+            {
+                id: 'saturn',
+                order: 6,
+                name: 'Saturn',
+                type: 'Gas Giant',
+                group: 'giant',
+                au: 9.58,
+                distanceText: '9.58 AU (1.43B km)',
+                dayLength: '10.7 hours',
+                yearLength: '29.5 Earth years',
+                orbitalPeriodYears: 29.46,
+                moons: '146',
+                moonOptions: ['14', '82', '146'],
+                color: '#eab308',
+                accent: '#fde68a',
+                radius: 13.5,
+                hasRings: true,
+                orbitIndex: 6,
+                fact: 'Adorned with the most prominent icy ring system and lowest density.'
+            },
+            {
+                id: 'uranus',
+                order: 7,
+                name: 'Uranus',
+                type: 'Ice Giant',
+                group: 'giant',
+                au: 19.2,
+                distanceText: '19.2 AU (2.87B km)',
+                dayLength: '17.2 hours',
+                yearLength: '84 Earth years',
+                orbitalPeriodYears: 84.01,
+                moons: '28',
+                moonOptions: ['2', '28', '95'],
+                color: '#22d3ee',
+                accent: '#a5f3fc',
+                radius: 10.5,
+                orbitIndex: 7,
+                fact: 'Rotates nearly on its side with an extreme 98-degree axial tilt.'
+            },
+            {
+                id: 'neptune',
+                order: 8,
+                name: 'Neptune',
+                type: 'Ice Giant',
+                group: 'giant',
+                au: 30.1,
+                distanceText: '30.1 AU (4.50B km)',
+                dayLength: '16.1 hours',
+                yearLength: '164.8 Earth years',
+                orbitalPeriodYears: 164.8,
+                moons: '16',
+                moonOptions: ['1', '16', '146'],
+                color: '#4f46e5',
+                accent: '#93c5fd',
+                radius: 10.2,
+                orbitIndex: 8,
+                fact: 'Deep blue ice giant swept by the strongest supersonic winds.'
+            }
+        ];
+
+        /* =====================================================================
+           GLOBAL GAME STATE
+           ===================================================================== */
+        const state = {
+            currentStage: 1,
+            score: 0,
+            attempts: 0,
+            correctActions: 0,
+            exploredPlanets: new Set(['earth']),
+            // Stage 1
+            selectedPlanetId: 'earth',
+            isPlaying: true,
+            speedMultiplier: 1,
+            showOrbits: true,
+            showLabels: true,
+            simTimeYears: 0.35,
+            // Stage 2
+            placedOrder: {},
+            selectedOrderPlanet: null,
+            // Stage 3
+            round: 1,
+            selectedDetailChip: null,
+            completedFacts: {},
+            completedMoons: {}
+        };
+
+        /* =====================================================================
+           CUSTOM CRISP SVG PLANET ILLUSTRATIONS
+           ===================================================================== */
+        function getPlanetSVG(planet, size = 48) {
+            const c = planet.color;
+            const a = planet.accent;
+            if (planet.id === 'saturn') {
+                return `
+                    <svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+                        <ellipse cx="32" cy="32" rx="28" ry="9" transform="rotate(-18 32 32)" fill="none" stroke="#fde68a" stroke-width="4" opacity="0.85"/>
+                        <circle cx="32" cy="32" r="15" fill="${c}"/>
+                        <path d="M18 28 Q32 33 46 28" stroke="${a}" stroke-width="2.5" fill="none" opacity="0.6"/>
+                        <path d="M6 39 Q32 45 58 25" stroke="#fde68a" stroke-width="3.5" fill="none" opacity="0.9"/>
+                    </svg>`;
+            }
+            if (planet.id === 'jupiter') {
+                return `
+                    <svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="22" fill="${c}"/>
+                        <rect x="11" y="22" width="42" height="4" rx="2" fill="${a}" opacity="0.75"/>
+                        <rect x="10" y="31" width="44" height="5" rx="2.5" fill="#9a3412" opacity="0.65"/>
+                        <rect x="13" y="40" width="38" height="3.5" rx="1.7" fill="${a}" opacity="0.7"/>
+                        <ellipse cx="39" cy="37" rx="5" ry="3.2" fill="#dc2626"/>
+                    </svg>`;
+            }
+            if (planet.id === 'earth') {
+                return `
+                    <svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="20" fill="${c}"/>
+                        <path d="M22 18 C27 20, 29 27, 24 31 C20 34, 23 42, 29 44 C33 40, 34 33, 39 30 C44 27, 42 19, 36 17 Z" fill="${a}" opacity="0.88"/>
+                        <circle cx="41" cy="40" r="4.5" fill="${a}" opacity="0.85"/>
+                    </svg>`;
+            }
+            if (planet.id === 'uranus') {
+                return `
+                    <svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+                        <ellipse cx="32" cy="32" rx="7" ry="25" transform="rotate(14 32 32)" fill="none" stroke="${a}" stroke-width="2" opacity="0.65"/>
+                        <circle cx="32" cy="32" r="17" fill="${c}"/>
+                    </svg>`;
+            }
+            return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="grad-${planet.id}" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="${a}"/>
+                            <stop offset="70%" stop-color="${c}"/>
+                            <stop offset="100%" stop-color="#0f172a"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="18" fill="url(#grad-${planet.id})"/>
+                </svg>`;
+        }
+
+        /* =====================================================================
+           SCORE, PROGRESS & TOAST FEEDBACK
+           ===================================================================== */
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `toast show ${type}`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('show');
+            }, 2600);
+        }
+
+        function recordAttempt(isCorrect, points = 10) {
+            state.attempts++;
+            if (isCorrect) {
+                state.correctActions++;
+                state.score += points;
+                document.getElementById('score-value').textContent = state.score;
+            }
+            updateOverallProgress();
+        }
+
+        function updateOverallProgress() {
+            // Total milestones: 8 explored (Stage 1) + 8 ordered (Stage 2) + 16 details (Stage 3) = 32
+            const exploredCount = state.exploredPlanets.size;
+            const orderedCount = Object.keys(state.placedOrder).length;
+            const detailsCount = Object.keys(state.completedFacts).length + Object.keys(state.completedMoons).length;
+            const totalDone = exploredCount + orderedCount + detailsCount;
+            const pct = Math.min(100, Math.round((totalDone / 32) * 100));
+
+            document.getElementById('progress-fill').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `${pct}%`;
+        }
+
+        function switchStage(stageNum) {
+            state.currentStage = stageNum;
+            document.querySelectorAll('.stage-btn').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.stage) === stageNum);
+            });
+            document.querySelectorAll('.stage-section').forEach(sec => {
+                sec.classList.toggle('active', sec.id === `stage-${stageNum}`);
+            });
+            if (stageNum === 1) {
+                resizeCanvas();
+            }
+        }
+
+        /* =====================================================================
+           STAGE 1: LIVE SOLAR SYSTEM ORBIT ANIMATION & INSPECTOR
+           ===================================================================== */
+        const canvas = document.getElementById('solar-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let planetScreenPositions = [];
+        let lastFrameTime = performance.now();
+
+        function generateStars(w, h) {
+            stars = [];
+            for (let i = 0; i < 95; i++) {
+                stars.push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: Math.random() * 1.3 + 0.3,
+                    alpha: Math.random() * 0.65 + 0.2
+                });
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            generateStars(rect.width, rect.height);
+        }
+
+        function selectPlanetInfo(planetId) {
+            const planet = PLANETS.find(p => p.id === planetId);
+            if (!planet) return;
+
+            state.selectedPlanetId = planetId;
+            if (!state.exploredPlanets.has(planetId)) {
+                state.exploredPlanets.add(planetId);
+                state.score += 5;
+                document.getElementById('score-value').textContent = state.score;
+                updateOverallProgress();
+            }
+
+            document.getElementById('info-svg').innerHTML = getPlanetSVG(planet, 64);
+            document.getElementById('info-type').textContent = planet.type;
+            document.getElementById('info-name').textContent = `${planet.order}. ${planet.name}`;
+            document.getElementById('info-distance').textContent = planet.distanceText;
+            document.getElementById('info-moons').textContent = planet.moons;
+            document.getElementById('info-day').textContent = planet.dayLength;
+            document.getElementById('info-year').textContent = planet.yearLength;
+            document.getElementById('info-fact').textContent = planet.fact;
+
+            document.querySelectorAll('.quick-planet-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.id === planetId);
+            });
+        }
+
+        function togglePlayPause() {
+            state.isPlaying = !state.isPlaying;
+            document.getElementById('play-pause-btn').textContent = state.isPlaying ? '⏸ Pause' : '▶ Play';
+        }
+
+        function updateOrbitSpeed(val) {
+            state.speedMultiplier = Number(val);
+            document.getElementById('speed-label').textContent = `${val}x`;
+        }
+
+        function toggleOption(opt, checked) {
+            if (opt === 'orbits') state.showOrbits = checked;
+            if (opt === 'labels') state.showLabels = checked;
+        }
+
+        function renderSolarSystem(now) {
+            const dt = (now - lastFrameTime) / 1000;
+            lastFrameTime = now;
+
+            if (state.isPlaying) {
+                // Base rate: 1 Earth orbit takes ~14 seconds at 1x speed
+                state.simTimeYears += (dt / 14) * state.speedMultiplier;
+            }
+
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            // Subtle background stars
+            for (const s of stars) {
+                ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const maxRadius = Math.min(cx, cy) - 26;
+            const sunRadius = Math.max(16, maxRadius * 0.085);
+            const orbitStep = (maxRadius - sunRadius - 12) / 8;
+
+            // Draw Sun glow & core
+            const sunGlow = ctx.createRadialGradient(cx, cy, sunRadius * 0.3, cx, cy, sunRadius * 2.6);
+            sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+            sunGlow.addColorStop(0.45, 'rgba(245, 158, 11, 0.35)');
+            sunGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            ctx.fillStyle = sunGlow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, sunRadius * 2.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(cx, cy, sunRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            planetScreenPositions = [];
+
+            // Draw Orbits & Planets
+            PLANETS.forEach((planet, idx) => {
+                const orbitR = sunRadius + 14 + orbitStep * (idx + 0.65);
+                const isSelected = state.selectedPlanetId === planet.id;
+
+                // Orbit path
+                if (state.showOrbits) {
+                    ctx.strokeStyle = isSelected
+                        ? 'rgba(56, 189, 248, 0.55)'
+                        : 'rgba(148, 163, 184, 0.16)';
+                    ctx.lineWidth = isSelected ? 1.6 : 1;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Real relative angular velocity: omega = 2*PI / orbitalPeriodYears
+                const angle = -(state.simTimeYears * (Math.PI * 2) / planet.orbitalPeriodYears) + idx * 0.85;
+                const px = cx + Math.cos(angle) * orbitR;
+                const py = cy + Math.sin(angle) * orbitR;
+                const scaleFactor = Math.max(0.75, maxRadius / 280);
+                const pr = planet.radius * scaleFactor;
+
+                planetScreenPositions.push({ id: planet.id, x: px, y: py, hitR: Math.max(pr + 12, 18) });
+
+                // Highlight ring if active
+                if (isSelected) {
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(px, py, pr + 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Saturn's Ring
+                if (planet.hasRings) {
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(-0.32);
+                    ctx.strokeStyle = 'rgba(253, 230, 138, 0.8)';
+                    ctx.lineWidth = 2.6 * scaleFactor;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, pr * 1.85, pr * 0.58, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Planet Body
+                ctx.fillStyle = planet.color;
+                ctx.beginPath();
+                ctx.arc(px, py, pr, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Label
+                if (state.showLabels) {
+                    ctx.fillStyle = isSelected ? '#38bdf8' : 'rgba(226, 232, 240, 0.82)';
+                    ctx.font = `${isSelected ? '700' : '500'} 11px ${getComputedStyle(document.body).fontFamily}`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(planet.name, px, py - pr - 7);
+                }
+            });
+
+            requestAnimationFrame(renderSolarSystem);
+        }
+
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            let closest = null;
+            let bestDist = Infinity;
+            for (const item of planetScreenPositions) {
+                const dist = Math.hypot(clickX - item.x, clickY - item.y);
+                if (dist <= item.hitR && dist < bestDist) {
+                    bestDist = dist;
+                    closest = item.id;
+                }
+            }
+            if (closest) {
+                selectPlanetInfo(closest);
+            }
+        });
+
+        function initStage1() {
+            const strip = document.getElementById('quick-planet-strip');
+            strip.innerHTML = PLANETS.map(p =>
+                `<button class="quick-planet-btn ${p.id === state.selectedPlanetId ? 'active' : ''}" data-id="${p.id}" onclick="selectPlanetInfo('${p.id}')">${p.name}</button>`
+            ).join('');
+            selectPlanetInfo('earth');
+            resizeCanvas();
+            requestAnimationFrame(renderSolarSystem);
+        }
+
+        /* =====================================================================
+           STAGE 2: ARRANGE THE PLANETS (ORDER FROM THE SUN)
+           ===================================================================== */
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getOrdinal(n) {
+            const s = ['th', 'st', 'nd', 'rd'];
+            const v = n % 100;
+            return n + (s[(v - 20) % 10] || s[v] || s[0]);
+        }
+
+        function renderStage2() {
+            const track = document.getElementById('orbit-track');
+            // Keep Sun anchor, rebuild 8 slots
+            track.innerHTML = `
+                <div class="sun-anchor">
+                    <span style="font-size:1.3rem;">☀️</span>
+                    <span>SUN</span>
+                </div>
+            `;
+
+            for (let pos = 1; pos <= 8; pos++) {
+                const placedPlanetId = state.placedOrder[pos];
+                const slot = document.createElement('div');
+                slot.className = `orbit-slot ${placedPlanetId ? 'filled' : ''}`;
+                slot.dataset.pos = pos;
+
+                if (placedPlanetId) {
+                    const p = PLANETS.find(item => item.id === placedPlanetId);
+                    slot.innerHTML = `
+                        <div class="slot-order">✓ ${getOrdinal(pos)}</div>
+                        ${getPlanetSVG(p, 44)}
+                        <div style="font-size:0.82rem; font-weight:700; margin-top:4px;">${p.name}</div>
+                    `;
+                } else {
+                    slot.innerHTML = `
+                        <div class="slot-order">${getOrdinal(pos)} Orbit</div>
+                        <div class="slot-placeholder">Drop or click</div>
+                    `;
+                    slot.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        slot.classList.add('drag-over');
+                    });
+                    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+                    slot.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        slot.classList.remove('drag-over');
+                        const pid = e.dataTransfer.getData('text/plain');
+                        handleOrderPlacement(pid, pos, slot);
+                    });
+                    slot.addEventListener('click', () => {
+                        if (state.selectedOrderPlanet) {
+                            handleOrderPlacement(state.selectedOrderPlanet, pos, slot);
+                        } else {
+                            showToast('Select a planet card below first, then click an orbit slot.', 'info');
+                        }
+                    });
+                }
+                track.appendChild(slot);
+            }
+
+            // Render unplaced shuffled planets
+            const bank = document.getElementById('planet-bank');
+            const placedIds = new Set(Object.values(state.placedOrder));
+            const remaining = shuffle(PLANETS.filter(p => !placedIds.has(p.id)));
+
+            bank.innerHTML = '';
+            remaining.forEach(planet => {
+                const card = document.createElement('div');
+                card.className = `planet-draggable ${state.selectedOrderPlanet === planet.id ? 'selected' : ''}`;
+                card.draggable = true;
+                card.innerHTML = `
+                    ${getPlanetSVG(planet, 52)}
+                    <span>${planet.name}</span>
+                `;
+                card.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', planet.id);
+                    state.selectedOrderPlanet = planet.id;
+                });
+                card.addEventListener('click', () => {
+                    state.selectedOrderPlanet = (state.selectedOrderPlanet === planet.id) ? null : planet.id;
+                    renderStage2();
+                });
+                bank.appendChild(card);
+            });
+
+            const count = placedIds.size;
+            document.getElementById('stage2-counter').textContent = `${count} / 8 Placed`;
+        }
+
+        function handleOrderPlacement(planetId, targetPos, slotEl) {
+            const planet = PLANETS.find(p => p.id === planetId);
+            if (!planet) return;
+
+            if (planet.order === targetPos) {
+                state.placedOrder[targetPos] = planet.id;
+                state.selectedOrderPlanet = null;
+                recordAttempt(true, 15);
+                showToast(`Correct! ${planet.name} is the ${getOrdinal(targetPos)} planet from the Sun.`, 'success');
+                renderStage2();
+
+                if (Object.keys(state.placedOrder).length === 8) {
+                    setTimeout(() => {
+                        showToast('All 8 planets ordered! Moving to Stage 3...', 'success');
+                        switchStage(3);
+                    }, 1100);
+                }
+            } else {
+                recordAttempt(false);
+                slotEl.classList.add('shake');
+                setTimeout(() => slotEl.classList.remove('shake'), 350);
+                const hint = planet.order < targetPos
+                    ? `${planet.name} orbits closer to the Sun (${planet.distanceText}).`
+                    : `${planet.name} orbits farther from the Sun (${planet.distanceText}).`;
+                showToast(`Not quite! ${hint}`, 'error');
+            }
+        }
+
+        function resetStage2() {
+            state.placedOrder = {};
+            state.selectedOrderPlanet = null;
+            updateOverallProgress();
+            renderStage2();
+            showToast('Orbit track reset.', 'info');
+        }
+
+        /* =====================================================================
+           STAGE 3: FILL THE PLANETARY DETAILS (2 CLEAN ROUNDS)
+           ===================================================================== */
+        function getRoundPlanets() {
+            return PLANETS.filter(p => state.round === 1 ? p.group === 'terrestrial' : p.group === 'giant');
+        }
+
+        function renderStage3() {
+            const roundPlanets = getRoundPlanets();
+
+            // Update round pills
+            const pill1 = document.getElementById('round-pill-1');
+            const pill2 = document.getElementById('round-pill-2');
+            const r1Done = PLANETS.filter(p => p.group === 'terrestrial').every(p => state.completedFacts[p.id] && state.completedMoons[p.id]);
+            const r2Done = PLANETS.filter(p => p.group === 'giant').every(p => state.completedFacts[p.id] && state.completedMoons[p.id]);
+
+            pill1.className = `round-pill ${state.round === 1 ? 'active' : (r1Done ? 'done' : '')}`;
+            pill2.className = `round-pill ${state.round === 2 ? 'active' : (r2Done ? 'done' : '')}`;
+
+            // Render unplaced feature chips for this round
+            const chipsContainer = document.getElementById('detail-chips-list');
+            const unplacedPlanets = shuffle(roundPlanets.filter(p => !state.completedFacts[p.id]));
+
+            chipsContainer.innerHTML = '';
+            if (unplacedPlanets.length === 0) {
+                chipsContainer.innerHTML = `<span style="color:var(--accent-green); font-size:0.85rem; font-weight:600;">✓ All feature chips matched for this round!</span>`;
+            } else {
+                unplacedPlanets.forEach(p => {
+                    const chip = document.createElement('div');
+                    chip.className = `fact-chip ${state.selectedDetailChip === p.id ? 'selected' : ''}`;
+                    chip.draggable = true;
+                    chip.textContent = p.fact;
+                    chip.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', p.id);
+                        state.selectedDetailChip = p.id;
+                    });
+                    chip.addEventListener('click', () => {
+                        state.selectedDetailChip = (state.selectedDetailChip === p.id) ? null : p.id;
+                        renderStage3();
+                    });
+                    chipsContainer.appendChild(chip);
+                });
+            }
+
+            // Render 4 Planet Cards
+            const grid = document.getElementById('details-cards-grid');
+            grid.innerHTML = '';
+
+            roundPlanets.forEach(planet => {
+                const factDone = Boolean(state.completedFacts[planet.id]);
+                const moonDone = Boolean(state.completedMoons[planet.id]);
+
+                const card = document.createElement('div');
+                card.className = 'card detail-planet-card';
+                card.innerHTML = `
+                    <div class="detail-card-top">
+                        <div class="detail-planet-id">
+                            ${getPlanetSVG(planet, 46)}
+                            <div>
+                                <h4>${planet.name}</h4>
+                                <small>${planet.type} • ${planet.distanceText}</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-field">
+                        <label>Defining Planetary Feature</label>
+                        <div class="fact-drop-slot ${factDone ? 'filled' : ''}" data-planet="${planet.id}">
+                            ${factDone ? `✓ ${planet.fact}` : 'Drop or click to place matching feature chip'}
+                        </div>
+                    </div>
+
+                    <div class="detail-field">
+                        <label>Known Moons</label>
+                        <select class="detail-select ${moonDone ? 'correct' : ''}" data-planet="${planet.id}" ${moonDone ? 'disabled' : ''}>
+                            <option value="">Select number of moons...</option>
+                            ${planet.moonOptions.map(opt =>
+                                `<option value="${opt}" ${moonDone && opt === planet.moons ? 'selected' : ''}>${opt} ${opt === '1' ? 'moon' : 'moons'}</option>`
+                            ).join('')}
+                        </select>
+                    </div>
+                `;
+
+                // Bind Fact Slot events
+                const slot = card.querySelector('.fact-drop-slot');
+                if (!factDone) {
+                    slot.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        slot.classList.add('drag-over');
+                    });
+                    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+                    slot.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        slot.classList.remove('drag-over');
+                        const chipPlanetId = e.dataTransfer.getData('text/plain');
+                        handleFactDrop(chipPlanetId, planet.id, slot);
+                    });
+                    slot.addEventListener('click', () => {
+                        if (state.selectedDetailChip) {
+                            handleFactDrop(state.selectedDetailChip, planet.id, slot);
+                        } else {
+                            showToast('Select a feature chip above first, then click this box.', 'info');
+                        }
+                    });
+                }
+
+                // Bind Moon Select events
+                const select = card.querySelector('.detail-select');
+                select.addEventListener('change', (e) => {
+                    handleMoonSelect(planet.id, e.target.value, select);
+                });
+
+                grid.appendChild(card);
+            });
+
+            const completedInRound = roundPlanets.reduce((acc, p) =>
+                acc + (state.completedFacts[p.id] ? 1 : 0) + (state.completedMoons[p.id] ? 1 : 0), 0
+            );
+            document.getElementById('stage3-counter').textContent = `${completedInRound} / 8 Fields Completed`;
+        }
+
+        function handleFactDrop(chipPlanetId, targetPlanetId, slotEl) {
+            if (chipPlanetId === targetPlanetId) {
+                state.completedFacts[targetPlanetId] = true;
+                state.selectedDetailChip = null;
+                recordAttempt(true, 15);
+                showToast('Exact match!', 'success');
+                renderStage3();
+                checkRoundProgression();
+            } else {
+                recordAttempt(false);
+                slotEl.classList.add('shake');
+                setTimeout(() => slotEl.classList.remove('shake'), 350);
+                showToast('That feature belongs to another planet. Try again!', 'error');
+            }
+        }
+
+        function handleMoonSelect(planetId, selectedVal, selectEl) {
+            if (!selectedVal) return;
+            const planet = PLANETS.find(p => p.id === planetId);
+            if (selectedVal === planet.moons) {
+                state.completedMoons[planetId] = true;
+                recordAttempt(true, 10);
+                showToast(`Correct! ${planet.name} has ${planet.moons} known ${planet.moons === '1' ? 'moon' : 'moons'}.`, 'success');
+                renderStage3();
+                checkRoundProgression();
+            } else {
+                recordAttempt(false);
+                selectEl.classList.add('shake');
+                setTimeout(() => {
+                    selectEl.classList.remove('shake');
+                    selectEl.value = '';
+                }, 350);
+                showToast(`Not quite — check ${planet.name}'s moon count in Stage 1!`, 'error');
+            }
+        }
+
+        function checkRoundProgression() {
+            const roundPlanets = getRoundPlanets();
+            const roundComplete = roundPlanets.every(p => state.completedFacts[p.id] && state.completedMoons[p.id]);
+
+            if (roundComplete && state.round === 1) {
+                setTimeout(() => {
+                    state.round = 2;
+                    state.selectedDetailChip = null;
+                    showToast('Round 1 complete! Now complete the Gas & Ice Giants.', 'success');
+                    renderStage3();
+                }, 900);
+            } else if (roundComplete && state.round === 2) {
+                setTimeout(openSummaryModal, 700);
+            }
+        }
+
+        function resetStage3() {
+            const roundPlanets = getRoundPlanets();
+            roundPlanets.forEach(p => {
+                delete state.completedFacts[p.id];
+                delete state.completedMoons[p.id];
+            });
+            state.selectedDetailChip = null;
+            updateOverallProgress();
+            renderStage3();
+            showToast(`Round ${state.round} reset.`, 'info');
+        }
+
+        /* =====================================================================
+           COMPLETION SUMMARY & PLAY AGAIN
+           ===================================================================== */
+        function openSummaryModal() {
+            const accuracy = state.attempts > 0
+                ? Math.round((state.correctActions / state.attempts) * 100)
+                : 100;
+            document.getElementById('final-score').textContent = `${state.score} pts`;
+            document.getElementById('final-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('summary-modal').classList.add('open');
+        }
+
+        function playAgain() {
+            document.getElementById('summary-modal').classList.remove('open');
+            state.score = 0;
+            state.attempts = 0;
+            state.correctActions = 0;
+            state.exploredPlanets = new Set(['earth']);
+            state.placedOrder = {};
+            state.selectedOrderPlanet = null;
+            state.round = 1;
+            state.selectedDetailChip = null;
+            state.completedFacts = {};
+            state.completedMoons = {};
+
+            document.getElementById('score-value').textContent = '0';
+            updateOverallProgress();
+            renderStage2();
+            renderStage3();
+            switchStage(1);
+        }
+
+        /* =====================================================================
+           INITIALIZATION
+           ===================================================================== */
+        window.addEventListener('resize', () => {
+            if (state.currentStage === 1) resizeCanvas();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initStage1();
+            renderStage2();
+            renderStage3();
+            updateOverallProgress();
+        });
+    </script>
+</body>
+</html>
