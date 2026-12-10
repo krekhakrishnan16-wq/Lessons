@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rational Number Quest — 7th Grade Math Game</title>
+    <!-- Google Fonts: Fredoka for friendly playful headers & Nunito for clean legibility -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fredoka', 'sans-serif'],
+                        body: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        emeraldHeader: '#0B6644',
+                        emeraldDark: '#074B32',
+                        creamCard: '#F7F5EE',
+                        warmBg: '#EEF2EC',
+                        sunshine: '#FFB703',
+                        coralPop: '#FB8500',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top left, #E6F4EE 0%, #F4F1EA 55%, #E8F0F8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Textbook-style stacked fraction formatting */
+        .math-expr {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .mixed-whole {
+            margin-right: 0.22em;
+            font-size: 1.05em;
+        }
+
+        .fraction-stack {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            font-size: 0.78em;
+            line-height: 1.05;
+        }
+
+        .fraction-num {
+            padding: 0 0.25em 0.08em 0.25em;
+            border-bottom: 2.5px solid currentColor;
+            width: 100%;
+            text-align: center;
+        }
+
+        .fraction-den {
+            padding: 0.08em 0.25em 0 0.25em;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Tactile 3D button feel */
+        .btn-3d {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+            box-shadow: 0 5px 0 rgba(7, 75, 50, 0.25);
+        }
+        .btn-3d:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 rgba(7, 75, 50, 0.25);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(7, 75, 50, 0.25);
+        }
+
+        /* Option card hover & states */
+        .option-card {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 #CBD5E1;
+        }
+        .option-card:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.015);
+            border-color: #0B6644;
+            box-shadow: 0 7px 0 #0B6644;
+            background-color: #FFFFFF;
+        }
+        .option-card:active:not(:disabled) {
+            transform: translateY(2px) scale(0.99);
+            box-shadow: 0 2px 0 #0B6644;
+        }
+
+        .option-correct {
+            background-color: #DCFCE7 !important;
+            border-color: #16A34A !important;
+            color: #14532D !important;
+            box-shadow: 0 5px 0 #16A34A !important;
+            animation: popBounce 0.45s ease;
+        }
+
+        .option-wrong {
+            background-color: #FEE2E2 !important;
+            border-color: #DC2626 !important;
+            color: #7F1D1D !important;
+            box-shadow: 0 4px 0 #DC2626 !important;
+            animation: gentleShake 0.4s ease;
+        }
+
+        .option-dimmed {
+            opacity: 0.55;
+        }
+
+        @keyframes popBounce {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.06); }
+            75% { transform: scale(0.98); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            50% { transform: translateX(6px); }
+            75% { transform: translateX(-4px); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(3deg); }
+        }
+
+        .mascot-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        /* Confetti canvas overlay */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Top Navigation Bar (Always Clean & Accessible) -->
+    <header class="w-full max-w-2xl flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-emeraldHeader text-white flex items-center justify-center text-xl shadow-md">
+                🦉
+            </div>
+            <div>
+                <span class="font-display text-lg sm:text-xl font-bold text-emeraldHeader tracking-tight block leading-none">
+                    Math Quest
+                </span>
+                <span class="text-xs font-bold text-slate-500">7th Grade • Rational Numbers</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Quick Cheat Sheet Button -->
+            <button id="openTipsBtn" type="button"
+                class="px-3 py-2 rounded-xl bg-white hover:bg-amber-50 text-slate-700 border-2 border-slate-200 hover:border-amber-400 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                title="View Conversion Cheat Sheet">
+                <span>💡</span>
+                <span>Quick Guide</span>
+            </button>
+
+            <!-- Sound Toggle Button -->
+            <button id="soundToggleBtn" type="button"
+                class="w-10 h-10 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 flex items-center justify-center text-lg shadow-sm transition cursor-pointer"
+                aria-label="Toggle Sound Effects" title="Sound On/Off">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-2xl flex-1 flex flex-col justify-center">
+
+        <!-- ==================== 1. START SCREEN ==================== -->
+        <section id="startScreen" class="bg-white rounded-3xl shadow-xl border-2 border-slate-200/80 overflow-hidden transition-all">
+            <!-- Deep Emerald Banner matching reference card style -->
+            <div class="bg-emeraldHeader text-white px-6 py-7 text-center relative overflow-hidden">
+                <div class="text-5xl mb-2 mascot-float inline-block">🦉✨</div>
+                <h1 class="text-2xl sm:text-4xl font-bold tracking-tight mb-1">
+                    Rewriting Rational Numbers
+                </h1>
+                <p class="text-emerald-100 text-sm sm:text-base font-semibold">
+                    Fractions • Decimals • Percentages
+                </p>
+            </div>
+
+            <div class="p-6 sm:p-8 bg-creamCard/50">
+                <p class="text-center text-slate-700 text-base sm:text-lg font-bold mb-6">
+                    Practice all <span class="text-emeraldHeader underline decoration-amber-400 decoration-4">6 conversion types</span> in 10 quick, fun rounds!
+                </p>
+
+                <!-- Preview of the 6 skills (clean compact badges) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-7 text-sm">
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 shadow-xs">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emeraldHeader font-bold flex items-center justify-center shrink-0">1</span>
+                        <span class="font-bold text-slate-700">Fraction ➔ Decimal</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 shadow-xs">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emeraldHeader font-bold flex items-center justify-center shrink-0">2</span>
+                        <span class="font-bold text-slate-700">Fraction ➔ Percentage</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 shadow-xs">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">3</span>
+                        <span class="font-bold text-slate-700">Decimal ➔ Fraction</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 shadow-xs">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">4</span>
+                        <span class="font-bold text-slate-700">Decimal ➔ Percentage</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 shadow-xs">
+                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-bold flex items-center justify-center shrink-0">5</span>
+                        <span class="font-bold text-slate-700">Percentage ➔ Fraction</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 shadow-xs">
+                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-bold flex items-center justify-center shrink-0">6</span>
+                        <span class="font-bold text-slate-700">Percentage ➔ Decimal</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button id="startGameBtn" type="button"
+                        class="btn-3d w-full sm:w-auto px-10 py-4 rounded-2xl bg-emeraldHeader hover:bg-emeraldDark text-white font-display text-xl font-bold tracking-wide cursor-pointer flex items-center justify-center gap-2">
+                        <span>Start Playing</span>
+                        <span>🚀</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. ACTIVE GAMEPLAY SCREEN ==================== -->
+        <section id="gameScreen" class="hidden flex-col gap-4">
+
+            <!-- Progress, Score & Streak HUD -->
+            <div class="bg-white rounded-2xl p-3.5 sm:px-5 border-2 border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <!-- Question Counter & Progress Bar -->
+                <div class="flex-1 min-w-[140px]">
+                    <div class="flex justify-between text-xs font-extrabold text-slate-500 mb-1">
+                        <span>Question <span id="qNumber" class="text-emeraldHeader">1</span> of <span id="qTotal">10</span></span>
+                        <span id="progressPercent">10%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                        <div id="progressBar" class="h-full bg-emeraldHeader rounded-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+                </div>
+
+                <!-- Streak & Score Pills -->
+                <div class="flex items-center gap-2">
+                    <div id="streakBadge" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-extrabold text-sm flex items-center gap-1 transition-transform">
+                        <span id="streakIcon">🔥</span>
+                        <span id="streakCount">0</span>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emeraldHeader font-extrabold text-sm flex items-center gap-1.5">
+                        <span>⭐</span>
+                        <span id="scoreCount">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Question Card (Styled cleanly like the reference cards) -->
+            <div class="bg-creamCard rounded-3xl shadow-lg border-2 border-slate-200 overflow-hidden">
+                <!-- Deep Green Topic Header Bar -->
+                <div class="bg-emeraldHeader text-white px-5 py-3.5 flex items-center justify-between">
+                    <span id="categoryTitle" class="font-display text-lg sm:text-xl font-bold tracking-wide">
+                        Fraction to Decimal Number
+                    </span>
+                    <button id="hintBtn" type="button"
+                        class="px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold flex items-center gap-1 transition cursor-pointer">
+                        <span>🪄</span>
+                        <span>Need a Hint?</span>
+                    </button>
+                </div>
+
+                <!-- Question Prompt Body -->
+                <div class="p-6 sm:p-8 text-center flex flex-col items-center justify-center min-h-[175px]">
+                    <div id="questionPrompt" class="text-2xl sm:text-3xl font-bold text-slate-800 leading-relaxed">
+                        <!-- Dynamically rendered question with stacked fraction -->
+                    </div>
+
+                    <!-- Gentle Hint Box (Hidden until requested) -->
+                    <div id="hintBox" class="hidden mt-4 px-4 py-2.5 rounded-2xl bg-amber-100/90 border border-amber-300 text-amber-900 text-sm sm:text-base font-bold max-w-md animate-fade-in">
+                        <!-- Hint text injected here -->
+                    </div>
+                </div>
+
+                <!-- 4 Big Multiple-Choice Options -->
+                <div class="px-5 pb-6 sm:px-8 sm:pb-8">
+                    <div id="optionsGrid" class="grid grid-cols-2 gap-3 sm:gap-4">
+                        <!-- 4 Answer Cards injected dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mascot Appreciation & Explanation Banner -->
+            <div id="feedbackCard" class="hidden rounded-2xl p-4 sm:p-5 border-2 shadow-md transition-all">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div id="mascotEmoji" class="text-3xl sm:text-4xl shrink-0">🦉</div>
+                        <div>
+                            <h3 id="feedbackTitle" class="font-display text-lg sm:text-xl font-bold">
+                                Awesome job!
+                            </h3>
+                            <p id="feedbackMessage" class="text-sm sm:text-base font-bold mt-0.5">
+                                You nailed that conversion!
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="nextBtn" type="button"
+                        class="btn-3d shrink-0 px-5 py-3 rounded-xl bg-emeraldHeader hover:bg-emeraldDark text-white font-display text-base sm:text-lg font-bold cursor-pointer">
+                        Next ➔
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== 3. END CELEBRATION SCREEN ==================== -->
+        <section id="endScreen" class="hidden bg-white rounded-3xl shadow-xl border-2 border-slate-200 overflow-hidden text-center">
+            <div class="bg-emeraldHeader text-white px-6 py-7">
+                <div id="finalBadgeEmoji" class="text-6xl mb-2 mascot-float inline-block">🏆</div>
+                <h2 id="finalRankTitle" class="text-2xl sm:text-3xl font-bold tracking-tight">
+                    Rational Number Rockstar!
+                </h2>
+                <p id="finalSubtitle" class="text-emerald-100 font-semibold text-sm sm:text-base mt-1">
+                    You completed all 10 conversions!
+                </p>
+            </div>
+
+            <div class="p-6 sm:p-8 bg-creamCard/50">
+                <!-- Star Rating Display -->
+                <div id="starRow" class="flex justify-center gap-2 text-4xl sm:text-5xl mb-5">
+                    <span>⭐</span><span>⭐</span><span>⭐</span>
+                </div>
+
+                <!-- Score Summary Boxes -->
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-7">
+                    <div class="bg-white p-3.5 rounded-2xl border-2 border-slate-200 shadow-xs">
+                        <div class="text-xs font-extrabold text-slate-400 uppercase">Score</div>
+                        <div id="finalScore" class="font-display text-2xl sm:text-3xl font-bold text-emeraldHeader">9/10</div>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border-2 border-slate-200 shadow-xs">
+                        <div class="text-xs font-extrabold text-slate-400 uppercase">Accuracy</div>
+                        <div id="finalAccuracy" class="font-display text-2xl sm:text-3xl font-bold text-sky-600">90%</div>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border-2 border-slate-200 shadow-xs">
+                        <div class="text-xs font-extrabold text-slate-400 uppercase">Best Streak</div>
+                        <div id="finalStreak" class="font-display text-2xl sm:text-3xl font-bold text-amber-500">5 🔥</div>
+                    </div>
+                </div>
+
+                <p id="encouragementNote" class="text-slate-700 font-bold text-base sm:text-lg max-w-md mx-auto mb-7">
+                    Fantastic work! You're a pro at switching between fractions, decimals, and percentages.
+                </p>
+
+                <button id="playAgainBtn" type="button"
+                    class="btn-3d px-8 py-4 rounded-2xl bg-emeraldHeader hover:bg-emeraldDark text-white font-display text-xl font-bold cursor-pointer inline-flex items-center gap-2">
+                    <span>Play New Round</span>
+                    <span>🔄</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="mt-4 text-center text-xs font-bold text-slate-400">
+        Tip: Remember quarters! 1/4 = 0.25 = 25% • 1/2 = 0.5 = 50% • 3/4 = 0.75 = 75%
+    </footer>
+
+    <!-- ==================== QUICK GUIDE / CHEAT SHEET MODAL ==================== -->
+    <div id="tipsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full border-2 border-slate-200 shadow-2xl overflow-hidden">
+            <div class="bg-emeraldHeader text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-display text-xl font-bold flex items-center gap-2">
+                    <span>💡</span>
+                    <span>Quick Conversion Tricks</span>
+                </h3>
+                <button id="closeTipsBtn" type="button"
+                    class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-3 text-sm sm:text-base max-h-[75vh] overflow-y-auto">
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <div class="font-extrabold text-emeraldHeader mb-1">1. Fraction ➔ Decimal</div>
+                    <p class="text-slate-700 font-semibold">Divide top by bottom (or think of money!). Example: <span class="font-extrabold">2 3/4</span> = 2 + 0.75 = <span class="font-extrabold">2.75</span>.</p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                    <div class="font-extrabold text-amber-800 mb-1">2. Decimal ➔ Percentage</div>
+                    <p class="text-slate-700 font-semibold">Multiply by 100 (move decimal point <span class="font-extrabold">2 places right</span>). Example: <span class="font-extrabold">2.75</span> ➔ <span class="font-extrabold">275%</span>.</p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+                    <div class="font-extrabold text-sky-800 mb-1">3. Percentage ➔ Decimal</div>
+                    <p class="text-slate-700 font-semibold">Divide by 100 (move decimal point <span class="font-extrabold">2 places left</span>). Example: <span class="font-extrabold">275%</span> ➔ <span class="font-extrabold">2.75</span>.</p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200">
+                    <div class="font-extrabold text-purple-800 mb-1">4. Decimal or % ➔ Fraction</div>
+                    <p class="text-slate-700 font-semibold">Put the decimal part over 10 or 100 and simplify! Example: <span class="font-extrabold">0.75</span> = 75/100 = <span class="font-extrabold">3/4</span>.</p>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 text-right">
+                <button id="gotItTipsBtn" type="button"
+                    class="btn-3d px-6 py-2.5 rounded-xl bg-emeraldHeader text-white font-display font-bold cursor-pointer">
+                    Got It! 👍
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. SOUND SYNTHESIZER (Web Audio API - Zero External Sound Files Needed)
+         * ============================================================================
+         */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    // Cheerful ascending major triad arpeggio
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                    notes.forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.07);
+                        gain.gain.setValueAtTime(0.14, now + i * 0.07);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.07);
+                        osc.stop(now + i * 0.07 + 0.26);
+                    });
+                } else if (type === 'wrong') {
+                    // Soft gentle low boop (non-punitive)
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.linearRampToValueAtTime(190, now + 0.22);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    // Celebration fanfare
+                    const melody = [523.25, 659.25, 783.99, 659.25, 1046.50];
+                    const times = [0, 0.1, 0.2, 0.32, 0.44];
+                    melody.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + times[idx]);
+                        gain.gain.setValueAtTime(0.16, now + times[idx]);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + times[idx] + 0.35);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + times[idx]);
+                        osc.stop(now + times[idx] + 0.36);
+                    });
+                }
+            } catch (e) {
+                // Fail silently if browser blocks audio
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. CONFETTI PARTICLE ENGINE (Pure HTML5 Canvas)
+         * ============================================================================
+         */
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        let confettiAnimId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti(count = 45) {
+            const colors = ['#0B6644', '#FFB703', '#FB8500', '#219EBC', '#10B981', '#F43F5E'];
+            for (let i = 0; i < count; i++) {
+                confettiPieces.push({
+                    x: canvas.width * (0.2 + Math.random() * 0.6),
+                    y: canvas.height * 0.45,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -Math.random() * 12 - 4,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    gravity: 0.38,
+                    life: 100
+                });
+            }
+            if (!confettiAnimId) {
+                animateConfetti();
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiPieces.forEach((p) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.rotation += p.rotSpeed;
+                p.life -= 1.3;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / 100);
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+            });
+
+            confettiPieces = confettiPieces.filter((p) => p.life > 0 && p.y < canvas.height + 30);
+
+            if (confettiPieces.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                confettiAnimId = null;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. MATH FORMATTING HELPER (Textbook Stacked Fractions)
+         * ============================================================================
+         * Converts strings like "{2 3/4}" or "{3/5}" inside text into clean HTML
+         * stacked fractions while leaving plain decimals/percents crisp.
+         */
+        function formatMathHTML(rawStr) {
+            return rawStr.replace(/\{([^}]+)\}/g, (_, expr) => {
+                const trimmed = expr.trim();
+                const parts = trimmed.split(' ');
+                if (parts.length === 2) {
+                    // Mixed number: e.g. "2 3/4"
+                    const whole = parts[0];
+                    const [num, den] = parts[1].split('/');
+                    return `<span class="math-expr"><span class="mixed-whole">${whole}</span><span class="fraction-stack"><span class="fraction-num">${num}</span><span class="fraction-den">${den}</span></span></span>`;
+                } else if (trimmed.includes('/')) {
+                    // Simple fraction: e.g. "3/4"
+                    const [num, den] = trimmed.split('/');
+                    return `<span class="math-expr"><span class="fraction-stack"><span class="fraction-num">${num}</span><span class="fraction-den">${den}</span></span></span>`;
+                }
+                return `<span class="math-expr">${trimmed}</span>`;
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 4. QUESTION BANK (Easy, 7th-Grade Friendly, Covering All 6 Reference Types)
+         * ============================================================================
+         */
+        const QUESTION_BANK = [
+            // --- TYPE 1: Fraction to Decimal Number ---
+            {
+                type: "Fraction to Decimal Number",
+                prompt: "Rewrite {2 3/4} as a decimal number.",
+                correct: "2.75",
+                distractors: ["2.34", "2.25", "27.5"],
+                hint: "Keep the whole number 2, and think of quarters: 3/4 is 75 cents (0.75)!",
+                explanation: "3/4 equals 0.75, so 2 3/4 becomes 2.75."
+            },
+            {
+                type: "Fraction to Decimal Number",
+                prompt: "Rewrite {1/2} as a decimal number.",
+                correct: "0.5",
+                distractors: ["0.2", "1.2", "0.05"],
+                hint: "Half of 1 dollar is 50 cents!",
+                explanation: "1 divided by 2 is 0.5 (or 0.50)."
+            },
+            {
+                type: "Fraction to Decimal Number",
+                prompt: "Rewrite {1 1/4} as a decimal number.",
+                correct: "1.25",
+                distractors: ["1.14", "1.5", "0.25"],
+                hint: "1 quarter (1/4) is 0.25. Add that to the whole number 1!",
+                explanation: "1/4 = 0.25, so 1 + 0.25 = 1.25."
+            },
+            {
+                type: "Fraction to Decimal Number",
+                prompt: "Rewrite {3/5} as a decimal number.",
+                correct: "0.6",
+                distractors: ["0.35", "3.5", "0.3"],
+                hint: "Multiply top and bottom by 2 to get tenths: 6/10!",
+                explanation: "3/5 is the same as 6/10, which is 0.6."
+            },
+            {
+                type: "Fraction to Decimal Number",
+                prompt: "Rewrite {2 1/2} as a decimal number.",
+                correct: "2.5",
+                distractors: ["2.12", "0.25", "2.05"],
+                hint: "1/2 is 0.5, and there is a 2 in front!",
+                explanation: "2 and a half is 2 + 0.5 = 2.5."
+            },
+
+            // --- TYPE 2: Fraction to Percentage ---
+            {
+                type: "Fraction to Percentage",
+                prompt: "Rewrite {2 3/4} as a percentage.",
+                correct: "275%",
+                distractors: ["234%", "27.5%", "75%"],
+                hint: "1 whole = 100%, so 2 wholes = 200%, plus 3/4 = 75%!",
+                explanation: "2 3/4 = 2.75. Multiply by 100 to get 275%."
+            },
+            {
+                type: "Fraction to Percentage",
+                prompt: "Rewrite {3/4} as a percentage.",
+                correct: "75%",
+                distractors: ["34%", "25%", "7.5%"],
+                hint: "3 quarters out of 4 makes 75 cents!",
+                explanation: "3/4 = 0.75, which is 75%."
+            },
+            {
+                type: "Fraction to Percentage",
+                prompt: "Rewrite {1 1/2} as a percentage.",
+                correct: "150%",
+                distractors: ["15%", "112%", "50%"],
+                hint: "1 whole is 100% and 1/2 is 50%. Put them together!",
+                explanation: "1 1/2 = 1.5, and 1.5 × 100 = 150%."
+            },
+            {
+                type: "Fraction to Percentage",
+                prompt: "Rewrite {2/5} as a percentage.",
+                correct: "40%",
+                distractors: ["25%", "20%", "4%"],
+                hint: "1/5 is 20%, so 2/5 is double that!",
+                explanation: "2/5 = 4/10 = 0.40 = 40%."
+            },
+            {
+                type: "Fraction to Percentage",
+                prompt: "Rewrite {7/10} as a percentage.",
+                correct: "70%",
+                distractors: ["7%", "17%", "700%"],
+                hint: "Multiply top and bottom by 10 to get 70 out of 100!",
+                explanation: "7/10 = 70/100 = 70%."
+            },
+
+            // --- TYPE 3: Decimal Number to Fraction ---
+            {
+                type: "Decimal Number to Fraction",
+                prompt: "Rewrite 2.75 as a fraction.",
+                correct: "{2 3/4}",
+                distractors: ["{2 1/4}", "{2 7/5}", "{2 1/2}"],
+                hint: "Keep the 2 in front, and think: 0.75 is three quarters!",
+                explanation: "0.75 = 75/100 = 3/4, so 2.75 = 2 3/4."
+            },
+            {
+                type: "Decimal Number to Fraction",
+                prompt: "Rewrite 0.25 as a fraction.",
+                correct: "{1/4}",
+                distractors: ["{2/5}", "{1/2}", "{1/5}"],
+                hint: "25 cents is 1 quarter of a dollar!",
+                explanation: "0.25 = 25/100, which simplifies to 1/4."
+            },
+            {
+                type: "Decimal Number to Fraction",
+                prompt: "Rewrite 1.5 as a fraction.",
+                correct: "{1 1/2}",
+                distractors: ["{1 1/5}", "{1/5}", "{1 2/5}"],
+                hint: "0.5 is one half!",
+                explanation: "1.5 means 1 and 5/10, which simplifies to 1 1/2."
+            },
+            {
+                type: "Decimal Number to Fraction",
+                prompt: "Rewrite 0.8 as a fraction.",
+                correct: "{4/5}",
+                distractors: ["{1/8}", "{8/100}", "{3/5}"],
+                hint: "0.8 is 8/10. Divide top and bottom by 2!",
+                explanation: "0.8 = 8/10 = 4/5."
+            },
+            {
+                type: "Decimal Number to Fraction",
+                prompt: "Rewrite 3.2 as a fraction.",
+                correct: "{3 1/5}",
+                distractors: ["{3 1/2}", "{3 2/5}", "{1/5}"],
+                hint: "0.2 is 2/10. Simplify 2/10 by dividing by 2!",
+                explanation: "0.2 = 2/10 = 1/5, so 3.2 = 3 1/5."
+            },
+
+            // --- TYPE 4: Decimal Number to Percentage ---
+            {
+                type: "Decimal Number to Percentage",
+                prompt: "Rewrite 2.75 as a percentage.",
+                correct: "275%",
+                distractors: ["27.5%", "2.75%", "0.275%"],
+                hint: "Slide the decimal point 2 spaces to the right!",
+                explanation: "2.75 × 100 = 275%."
+            },
+            {
+                type: "Decimal Number to Percentage",
+                prompt: "Rewrite 0.6 as a percentage.",
+                correct: "60%",
+                distractors: ["6%", "0.6%", "600%"],
+                hint: "0.6 is the same as 0.60. Move the decimal 2 places right!",
+                explanation: "0.6 × 100 = 60%."
+            },
+            {
+                type: "Decimal Number to Percentage",
+                prompt: "Rewrite 0.09 as a percentage.",
+                correct: "9%",
+                distractors: ["90%", "0.9%", "900%"],
+                hint: "Move the decimal point 2 places to the right: 0.09 ➔ 09!",
+                explanation: "0.09 × 100 = 9%."
+            },
+            {
+                type: "Decimal Number to Percentage",
+                prompt: "Rewrite 1.4 as a percentage.",
+                correct: "140%",
+                distractors: ["14%", "1.4%", "40%"],
+                hint: "1.4 = 1.40. Multiply by 100!",
+                explanation: "1.4 × 100 = 140%."
+            },
+            {
+                type: "Decimal Number to Percentage",
+                prompt: "Rewrite 0.35 as a percentage.",
+                correct: "35%",
+                distractors: ["3.5%", "350%", "0.35%"],
+                hint: "35 hundredths means 35 out of 100!",
+                explanation: "0.35 × 100 = 35%."
+            },
+
+            // --- TYPE 5: Percentage to Fraction ---
+            {
+                type: "Percentage to Fraction",
+                prompt: "Rewrite 275% as a fraction.",
+                correct: "{2 3/4}",
+                distractors: ["{2 1/4}", "{27/5}", "{2 3/5}"],
+                hint: "200% is 2 wholes, and 75% is 3/4!",
+                explanation: "275% = 275/100 = 2 75/100 = 2 3/4."
+            },
+            {
+                type: "Percentage to Fraction",
+                prompt: "Rewrite 50% as a fraction.",
+                correct: "{1/2}",
+                distractors: ["{1/5}", "{5/100}", "{1/50}"],
+                hint: "50% is half of 100%!",
+                explanation: "50% = 50/100 = 1/2."
+            },
+            {
+                type: "Percentage to Fraction",
+                prompt: "Rewrite 20% as a fraction.",
+                correct: "{1/5}",
+                distractors: ["{1/2}", "{2/5}", "{1/20}"],
+                hint: "20 goes into 100 five times!",
+                explanation: "20% = 20/100 = 1/5."
+            },
+            {
+                type: "Percentage to Fraction",
+                prompt: "Rewrite 125% as a fraction.",
+                correct: "{1 1/4}",
+                distractors: ["{1 1/2}", "{1 2/5}", "{1/4}"],
+                hint: "100% is 1 whole, and 25% is 1 quarter!",
+                explanation: "125% = 100% + 25% = 1 1/4."
+            },
+            {
+                type: "Percentage to Fraction",
+                prompt: "Rewrite 60% as a fraction.",
+                correct: "{3/5}",
+                distractors: ["{3/10}", "{2/5}", "{1/6}"],
+                hint: "60% = 60/100 = 6/10. Divide top and bottom by 2!",
+                explanation: "60/100 simplifies to 6/10, which is 3/5."
+            },
+
+            // --- TYPE 6: Percentage to Decimal Number ---
+            {
+                type: "Percentage to Decimal Number",
+                prompt: "Rewrite 275% as a decimal number.",
+                correct: "2.75",
+                distractors: ["27.5", "0.275", "275.0"],
+                hint: "Divide by 100 by moving the decimal 2 spaces left!",
+                explanation: "275 ÷ 100 = 2.75."
+            },
+            {
+                type: "Percentage to Decimal Number",
+                prompt: "Rewrite 45% as a decimal number.",
+                correct: "0.45",
+                distractors: ["4.5", "0.045", "45.0"],
+                hint: "45% means 45 hundredths!",
+                explanation: "45 ÷ 100 = 0.45."
+            },
+            {
+                type: "Percentage to Decimal Number",
+                prompt: "Rewrite 8% as a decimal number.",
+                correct: "0.08",
+                distractors: ["0.8", "8.0", "0.008"],
+                hint: "Be careful! Move 2 places left from 8.0 ➔ 0.08!",
+                explanation: "8 ÷ 100 = 0.08."
+            },
+            {
+                type: "Percentage to Decimal Number",
+                prompt: "Rewrite 150% as a decimal number.",
+                correct: "1.5",
+                distractors: ["15.0", "0.15", "1.05"],
+                hint: "100% is 1.0, and 50% is 0.5!",
+                explanation: "150 ÷ 100 = 1.50 (or 1.5)."
+            },
+            {
+                type: "Percentage to Decimal Number",
+                prompt: "Rewrite 30% as a decimal number.",
+                correct: "0.3",
+                distractors: ["3.0", "0.03", "30.0"],
+                hint: "30% = 0.30, which is the same as 0.3!",
+                explanation: "30 ÷ 100 = 0.30 = 0.3."
+            }
+        ];
+
+        const CHEER_MESSAGES = [
+            { title: "Awesome job! 🎉", msg: "You nailed that conversion!" },
+            { title: "Spot on! 🌟", msg: "Math superstar in action!" },
+            { title: "Boom! Correct! 🚀", msg: "Your fraction-to-decimal brain is sharp!" },
+            { title: "Way to go! 🙌", msg: "Clean, fast, and totally right!" },
+            { title: "Brilliant! ✨", msg: "You made that look super easy!" }
+        ];
+
+        /**
+         * ============================================================================
+         * 5. GAME STATE & LOGIC
+         * ============================================================================
+         */
+        const TOTAL_QUESTIONS = 10;
+        let roundQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let streak = 0;
+        let bestStreak = 0;
+        let answeredCurrent = false;
+
+        // DOM References
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const endScreen = document.getElementById('endScreen');
+
+        const qNumberEl = document.getElementById('qNumber');
+        const qTotalEl = document.getElementById('qTotal');
+        const progressPercentEl = document.getElementById('progressPercent');
+        const progressBarEl = document.getElementById('progressBar');
+        const streakBadgeEl = document.getElementById('streakBadge');
+        const streakCountEl = document.getElementById('streakCount');
+        const scoreCountEl = document.getElementById('scoreCount');
+
+        const categoryTitleEl = document.getElementById('categoryTitle');
+        const questionPromptEl = document.getElementById('questionPrompt');
+        const hintBtn = document.getElementById('hintBtn');
+        const hintBox = document.getElementById('hintBox');
+        const optionsGrid = document.getElementById('optionsGrid');
+
+        const feedbackCard = document.getElementById('feedbackCard');
+        const mascotEmoji = document.getElementById('mascotEmoji');
+        const feedbackTitle = document.getElementById('feedbackTitle');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const nextBtn = document.getElementById('nextBtn');
+
+        // Shuffle helper
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Build a balanced 10-question round ensuring all 6 categories appear
+        function buildBalancedRound() {
+            const categories = [
+                "Fraction to Decimal Number",
+                "Fraction to Percentage",
+                "Decimal Number to Fraction",
+                "Decimal Number to Percentage",
+                "Percentage to Fraction",
+                "Percentage to Decimal Number"
+            ];
+
+            let selected = [];
+            let usedPrompts = new Set();
+
+            // 1. Pick 1 guaranteed question from each of the 6 categories
+            categories.forEach(cat => {
+                const pool = shuffle(QUESTION_BANK.filter(q => q.type === cat));
+                if (pool.length > 0) {
+                    selected.push(pool[0]);
+                    usedPrompts.add(pool[0].prompt);
+                }
+            });
+
+            // 2. Fill remaining 4 slots randomly from unused questions
+            const remainingPool = shuffle(QUESTION_BANK.filter(q => !usedPrompts.has(q.prompt)));
+            selected = selected.concat(remainingPool.slice(0, TOTAL_QUESTIONS - selected.length));
+
+            return shuffle(selected);
+        }
+
+        function startGame() {
+            roundQuestions = buildBalancedRound();
+            currentIndex = 0;
+            score = 0;
+            streak = 0;
+            bestStreak = 0;
+            answeredCurrent = false;
+
+            qTotalEl.textContent = TOTAL_QUESTIONS;
+            updateHUD();
+
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('flex');
+
+            renderQuestion();
+        }
+
+        function updateHUD() {
+            const qNum = currentIndex + 1;
+            const pct = Math.round((qNum / TOTAL_QUESTIONS) * 100);
+            qNumberEl.textContent = qNum;
+            progressPercentEl.textContent = `${pct}%`;
+            progressBarEl.style.width = `${pct}%`;
+
+            scoreCountEl.textContent = score;
+            streakCountEl.textContent = streak;
+
+            if (streak >= 2) {
+                streakBadgeEl.classList.add('bg-amber-200', 'border-amber-400', 'scale-105');
+            } else {
+                streakBadgeEl.classList.remove('bg-amber-200', 'border-amber-400', 'scale-105');
+            }
+        }
+
+        function renderQuestion() {
+            answeredCurrent = false;
+            const q = roundQuestions[currentIndex];
+
+            // Reset hint & feedback
+            hintBox.classList.add('hidden');
+            hintBox.textContent = `💡 Hint: ${q.hint}`;
+            hintBtn.disabled = false;
+            hintBtn.classList.remove('opacity-50');
+
+            feedbackCard.classList.add('hidden');
+
+            // Render Header & Prompt with textbook stacked fractions
+            categoryTitleEl.textContent = q.type;
+            questionPromptEl.innerHTML = formatMathHTML(q.prompt);
+
+            // Prepare 4 shuffled options
+            const allOptions = shuffle([
+                { raw: q.correct, isCorrect: true },
+                ...q.distractors.map(d => ({ raw: d, isCorrect: false }))
+            ]);
+
+            optionsGrid.innerHTML = '';
+            allOptions.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-card bg-white border-2 border-slate-200 rounded-2xl py-4 px-3 sm:py-5 sm:px-4 text-2xl sm:text-3xl font-extrabold text-slate-800 flex items-center justify-center min-h-[76px] sm:min-h-[88px] cursor-pointer';
+                btn.innerHTML = formatMathHTML(opt.raw);
+                btn.dataset.correct = opt.isCorrect ? 'true' : 'false';
+
+                btn.addEventListener('click', () => handleAnswer(btn, opt.isCorrect, q));
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedBtn, isCorrect, questionObj) {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+
+            // Disable hint button once answered
+            hintBtn.disabled = true;
+            hintBtn.classList.add('opacity-50');
+
+            const allBtns = Array.from(optionsGrid.querySelectorAll('button'));
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.correct === 'true') {
+                    btn.classList.add('option-correct');
+                } else if (btn === selectedBtn && !isCorrect) {
+                    btn.classList.add('option-wrong');
+                } else {
+                    btn.classList.add('option-dimmed');
+                }
+            });
+
+            if (isCorrect) {
+                score++;
+                streak++;
+                if (streak > bestStreak) bestStreak = streak;
+                updateHUD();
+
+                playTone('correct');
+                launchConfetti(streak >= 3 ? 65 : 35);
+
+                const cheer = CHEER_MESSAGES[Math.floor(Math.random() * CHEER_MESSAGES.length)];
+                const streakNote = streak >= 3 ? ` 🔥 ${streak} in a row!` : '';
+
+                feedbackCard.className = 'rounded-2xl p-4 sm:p-5 border-2 shadow-md bg-emerald-50 border-emerald-300 text-emerald-950 block';
+                mascotEmoji.textContent = streak >= 3 ? '🤩' : '🦉';
+                feedbackTitle.textContent = `${cheer.title}${streakNote}`;
+                feedbackMessage.textContent = `${cheer.msg} ${questionObj.explanation}`;
+            } else {
+                streak = 0;
+                updateHUD();
+                playTone('wrong');
+
+                feedbackCard.className = 'rounded-2xl p-4 sm:p-5 border-2 shadow-md bg-amber-50 border-amber-300 text-amber-950 block';
+                mascotEmoji.textContent = '🧐';
+                feedbackTitle.textContent = "Good try! Let's check why:";
+                feedbackMessage.textContent = questionObj.explanation;
+            }
+
+            // Update Next button text on final question
+            nextBtn.textContent = (currentIndex === TOTAL_QUESTIONS - 1) ? 'See Results 🏆' : 'Next ➔';
+        }
+
+        function nextQuestion() {
+            if (currentIndex < TOTAL_QUESTIONS - 1) {
+                currentIndex++;
+                updateHUD();
+                renderQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            endScreen.classList.remove('hidden');
+
+            const accuracy = Math.round((score / TOTAL_QUESTIONS) * 100);
+            document.getElementById('finalScore').textContent = `${score}/${TOTAL_QUESTIONS}`;
+            document.getElementById('finalAccuracy').textContent = `${accuracy}%`;
+            document.getElementById('finalStreak').textContent = `${bestStreak} 🔥`;
+
+            const starRow = document.getElementById('starRow');
+            const finalBadgeEmoji = document.getElementById('finalBadgeEmoji');
+            const finalRankTitle = document.getElementById('finalRankTitle');
+            const encouragementNote = document.getElementById('encouragementNote');
+
+            if (score >= 8) {
+                starRow.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>';
+                finalBadgeEmoji.textContent = '🏆';
+                finalRankTitle.textContent = 'Rational Number Rockstar!';
+                encouragementNote.textContent = 'Incredible score! You easily mastered fractions, decimals, and percentages!';
+                playTone('win');
+                launchConfetti(90);
+            } else if (score >= 5) {
+                starRow.innerHTML = '<span>⭐</span><span>⭐</span><span class="opacity-30">⭐</span>';
+                finalBadgeEmoji.textContent = '🌟';
+                finalRankTitle.textContent = 'Number Explorer!';
+                encouragementNote.textContent = 'Great effort! You are getting really comfortable converting rational numbers. Try another round for 3 stars!';
+                playTone('correct');
+                launchConfetti(45);
+            } else {
+                starRow.innerHTML = '<span>⭐</span><span class="opacity-30">⭐</span><span class="opacity-30">⭐</span>';
+                finalBadgeEmoji.textContent = '🦉';
+                finalRankTitle.textContent = 'Rising Math Learner!';
+                encouragementNote.textContent = 'Nice practice! Check the Quick Guide button anytime for easy money & quarter tricks, then play again!';
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. EVENT LISTENERS
+         * ============================================================================
+         */
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        document.getElementById('playAgainBtn').addEventListener('click', startGame);
+        nextBtn.addEventListener('click', nextQuestion);
+
+        hintBtn.addEventListener('click', () => {
+            hintBox.classList.remove('hidden');
+        });
+
+        // Sound toggle
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        // Quick Guide Modal
+        const tipsModal = document.getElementById('tipsModal');
+        document.getElementById('openTipsBtn').addEventListener('click', () => tipsModal.classList.remove('hidden'));
+        document.getElementById('closeTipsBtn').addEventListener('click', () => tipsModal.classList.add('hidden'));
+        document.getElementById('gotItTipsBtn').addEventListener('click', () => tipsModal.classList.add('hidden'));
+        tipsModal.addEventListener('click', (e) => {
+            if (e.target === tipsModal) tipsModal.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
