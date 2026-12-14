@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Earth's Layers Explorer & Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Fredoka & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #0f172a, #1e1b4b, #090d16);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Custom Game Animations & Styling */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.5)); }
+            50% { filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.9)); }
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .core-glow {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+
+        /* Draggable Chips */
+        .drag-chip {
+            cursor: grab;
+            user-select: none;
+            touch-action: manipulation;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 6px 12px rgba(0, 0, 0, 0.25);
+        }
+        .drag-chip:hover {
+            transform: translateY(-3px) scale(1.02);
+        }
+        .drag-chip:active {
+            cursor: grabbing;
+            transform: translateY(2px) scale(0.98);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        }
+        .drag-chip.selected-chip {
+            ring: 3px;
+            outline: 3px solid #38bdf8;
+            outline-offset: 2px;
+            transform: scale(1.05);
+            background-color: #0284c7 !important;
+            color: white !important;
+        }
+
+        /* Drop Zones */
+        .drop-zone {
+            transition: all 0.25s ease;
+        }
+        .drop-zone.drag-over {
+            transform: scale(1.04);
+            border-color: #38bdf8 !important;
+            background-color: rgba(56, 189, 248, 0.25) !important;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+        }
+        .drop-zone.filled {
+            border-style: solid;
+        }
+
+        /* SVG Interactive Layers */
+        .earth-layer-path {
+            transition: filter 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
+            cursor: pointer;
+        }
+        .earth-layer-path:hover {
+            filter: brightness(1.18) drop-shadow(0 0 8px rgba(255,255,255,0.4));
+        }
+        .earth-layer-active {
+            filter: brightness(1.25) drop-shadow(0 0 12px rgba(253, 224, 71, 0.8));
+            stroke: #fef08a;
+            stroke-width: 2.5;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+
+        /* Convection Animation on SVG */
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -40;
+            }
+        }
+        .convection-arrow {
+            stroke-dasharray: 6 6;
+            animation: dashFlow 1.2s linear infinite;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-900">
+
+    <!-- Top Navigation & Scoreboard Header -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-700/80 shadow-lg">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-500/30">
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        <path d="M2 12h20"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-amber-300 via-orange-300 to-sky-300 bg-clip-text text-transparent leading-tight">
+                        Earth's Layers Explorer
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Crust, Mantle (Litho/Astheno/Meso), Core & Tectonic Plates</p>
+                </div>
+            </div>
+
+            <!-- Stage Navigation Tabs -->
+            <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-800/90 p-1.5 rounded-2xl border border-slate-700/70" aria-label="Game Stages">
+                <button onclick="switchStage(1)" id="tab-1" class="stage-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-md">
+                    <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">1</span>
+                    <span>Cross-Section</span>
+                </button>
+                <button onclick="switchStage(2)" id="tab-2" class="stage-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:bg-slate-700/70">
+                    <span class="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-xs">2</span>
+                    <span>Properties Lab</span>
+                </button>
+                <button onclick="switchStage(3)" id="tab-3" class="stage-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:bg-slate-700/70">
+                    <span class="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-xs">3</span>
+                    <span>Tectonic Plates</span>
+                </button>
+            </nav>
+
+            <!-- Score, Sound, Explorer & Hint Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+                    <span class="text-amber-400 text-sm">★</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-200">Score: <span id="score-display" class="text-amber-400">0</span></span>
+                </div>
+
+                <button onclick="toggleStudyGuide()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="Open Earth Layer Field Guide">
+                    <span>📖</span>
+                    <span class="hidden md:inline">Field Guide</span>
+                </button>
+
+                <button onclick="toggleSound()" id="sound-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Toggle Sound Effects">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Feedback Toast Banner (Replaces alert()) -->
+    <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div id="toast-content" class="px-5 py-3 rounded-2xl shadow-2xl border font-semibold text-sm sm:text-base flex items-center gap-3 backdrop-blur-md">
+            <span id="toast-icon" class="text-xl">✨</span>
+            <span id="toast-text">Welcome to Earth's Layers Explorer!</span>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5">
+
+        <!-- Helper Banner for Drag or Click-to-Place Accessibility -->
+        <div class="mb-5 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="text-xl">💡</span>
+                <p id="stage-instruction" class="text-xs sm:text-sm text-slate-200">
+                    <strong class="text-sky-300">How to play:</strong> Drag each anatomical label onto its matching pointer box on Earth's cross-section — <em>or click a label chip, then click its target slot!</em>
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="useHint()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition flex items-center gap-1.5">
+                    <span>🔍</span> Hint (-5 pts)
+                </button>
+                <button onclick="resetCurrentStage()" class="px-3 py-1.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 border border-slate-600 text-xs font-semibold transition">
+                    ↺ Reset Stage
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 1: ANATOMICAL CROSS-SECTION DRAG & DROP             -->
+        <!-- ========================================================= -->
+        <section id="stage-1" class="stage-view grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Draggable Label Bank & Layer Inspector -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>🏷️</span> Layer Labels
+                        </h2>
+                        <span id="s1-progress" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            0 / 8 Placed
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-4">
+                        Includes compositional layers (Crust, Mantle, Core) & mechanical mantle layers (Lithosphere, Asthenosphere, Mesosphere).
+                    </p>
+
+                    <!-- Draggable Chips Container -->
+                    <div id="s1-chip-bank" class="flex flex-wrap gap-2.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Live Layer Inspector Card -->
+                <div id="layer-inspector" class="bg-gradient-to-br from-slate-800/95 to-slate-900/95 border border-slate-700 rounded-3xl p-5 shadow-xl transition-all">
+                    <div class="flex items-center gap-2.5 mb-2">
+                        <span id="inspector-badge" class="w-3.5 h-3.5 rounded-full bg-sky-400 inline-block"></span>
+                        <h3 id="inspector-title" class="text-base font-bold text-sky-300">Click Any Layer on the Diagram</h3>
+                    </div>
+                    <p id="inspector-subtitle" class="text-xs font-semibold text-amber-300/90 mb-2">Depth • State • Composition</p>
+                    <p id="inspector-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        Click or hover over any slice of the Earth cross-section to inspect its geological structure, temperature, and role in plate tectonics!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Column: Interactive SVG Earth Cross-Section Wedge -->
+            <div class="lg:col-span-8 bg-slate-900/90 border border-slate-700/80 rounded-3xl p-4 sm:p-6 shadow-2xl relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-lg font-bold text-white">Earth Cross-Section & Mechanical Sub-Layers</h2>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Continental</span>
+                        <span class="flex items-center gap-1 text-sky-300"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Oceanic</span>
+                        <span class="flex items-center gap-1 text-orange-300"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Mantle</span>
+                        <span class="flex items-center gap-1 text-yellow-300"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span> Core</span>
+                    </div>
+                </div>
+
+                <!-- Responsive SVG + Drop Targets Overlay -->
+                <div class="relative w-full aspect-[16/12] sm:aspect-[16/11] bg-slate-950/80 rounded-2xl border border-slate-800 overflow-hidden select-none">
+                    <!-- Starfield background SVG -->
+                    <svg id="earth-svg" viewBox="0 0 820 560" class="w-full h-full">
+                        <defs>
+                            <!-- Gradients for realistic geological depth -->
+                            <radialGradient id="innerCoreGrad" cx="35%" cy="35%" r="70%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="35%" stop-color="#fef08a"/>
+                                <stop offset="80%" stop-color="#f59e0b"/>
+                                <stop offset="100%" stop-color="#d97706"/>
+                            </radialGradient>
+
+                            <radialGradient id="outerCoreGrad" cx="30%" cy="30%" r="75%">
+                                <stop offset="0%" stop-color="#fb923c"/>
+                                <stop offset="55%" stop-color="#ea580c"/>
+                                <stop offset="100%" stop-color="#9a3412"/>
+                            </radialGradient>
+
+                            <radialGradient id="mesosphereGrad" cx="25%" cy="25%" r="85%">
+                                <stop offset="0%" stop-color="#dc2626"/>
+                                <stop offset="55%" stop-color="#b91c1c"/>
+                                <stop offset="100%" stop-color="#7f1d1d"/>
+                            </radialGradient>
+
+                            <radialGradient id="asthenosphereGrad" cx="25%" cy="25%" r="85%">
+                                <stop offset="0%" stop-color="#f97316"/>
+                                <stop offset="60%" stop-color="#c2410c"/>
+                                <stop offset="100%" stop-color="#9a3412"/>
+                            </radialGradient>
+
+                            <linearGradient id="lithoMantleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#78716c"/>
+                                <stop offset="100%" stop-color="#57534e"/>
+                            </linearGradient>
+
+                            <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#0284c7"/>
+                                <stop offset="100%" stop-color="#0369a1"/>
+                            </linearGradient>
+
+                            <linearGradient id="continentGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#16a34a"/>
+                                <stop offset="45%" stop-color="#65a30d"/>
+                                <stop offset="100%" stop-color="#854d0e"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Subtle Space Stars -->
+                        <circle cx="50" cy="45" r="1.5" fill="#94a3b8" opacity="0.6"/>
+                        <circle cx="760" cy="60" r="2" fill="#e2e8f0" opacity="0.5"/>
+                        <circle cx="710" cy="490" r="1.5" fill="#94a3b8" opacity="0.7"/>
+                        <circle cx="65" cy="495" r="1.8" fill="#cbd5e1" opacity="0.5"/>
+                        <circle cx="420" cy="30" r="1.4" fill="#94a3b8" opacity="0.6"/>
+
+                        <!--
+                            Wedge Geometry Center = (160, 490)
+                            Angle sweep from -82 deg (near top) to -8 deg (near right)
+                            Radii:
+                            Inner Core: 0 -> 95
+                            Outer Core: 95 -> 195
+                            Mesosphere (Lower Mantle): 195 -> 310
+                            Asthenosphere (Plastic Upper Mantle): 310 -> 372
+                            Lithosphere Uppermost Rigid Mantle: 372 -> 402
+                            Crust (Oceanic + Continental + Tectonic Plate boundary): 402 -> 432
+                        -->
+
+                        <!-- 1. MESOSPHERE / LOWER MANTLE (R: 195 to 310) -->
+                        <path id="svg-mesosphere" onclick="inspectLayer('mesosphere')" class="earth-layer-path"
+                            d="M 187 297 A 195 195 0 0 1 353 463 L 467 447 A 310 310 0 0 0 203 183 Z"
+                            fill="url(#mesosphereGrad)" stroke="#450a0a" stroke-width="1.5"/>
+
+                        <!-- 2. ASTHENOSPHERE (R: 310 to 372) -->
+                        <path id="svg-asthenosphere" onclick="inspectLayer('asthenosphere')" class="earth-layer-path"
+                            d="M 203 183 A 310 310 0 0 1 467 447 L 528 438 A 372 372 0 0 0 212 122 Z"
+                            fill="url(#asthenosphereGrad)" stroke="#7c2d12" stroke-width="1.5"/>
+
+                        <!-- Convection Currents Swirls inside Asthenosphere -->
+                        <path d="M 255 175 C 275 165, 290 190, 270 205 C 250 215, 238 190, 255 175" fill="none" stroke="#fde047" stroke-width="2" class="convection-arrow" opacity="0.85"/>
+                        <path d="M 355 245 C 378 235, 392 262, 370 278 C 348 288, 336 260, 355 245" fill="none" stroke="#fde047" stroke-width="2" class="convection-arrow" opacity="0.85"/>
+                        <path d="M 435 340 C 458 332, 470 360, 448 375 C 426 384, 416 355, 435 340" fill="none" stroke="#fde047" stroke-width="2" class="convection-arrow" opacity="0.85"/>
+
+                        <!-- 3. LITHOSPHERE - RIGID UPPERMOST MANTLE (R: 372 to 402) -->
+                        <path id="svg-lithosphere" onclick="inspectLayer('lithosphere')" class="earth-layer-path"
+                            d="M 212 122 A 372 372 0 0 1 528 438 L 558 434 A 402 402 0 0 0 216 92 Z"
+                            fill="url(#lithoMantleGrad)" stroke="#292524" stroke-width="1.5"/>
+
+                        <!-- Bracket showing Lithosphere = Crust + Rigid Uppermost Mantle -->
+                        <path d="M 205 62 L 192 64 L 198 124 L 211 122" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="3 2"/>
+
+                        <!-- 4A. OCEANIC CRUST (Upper-left arc portion of crust, thinner & denser) -->
+                        <path id="svg-oceanic" onclick="inspectLayer('oceanic')" class="earth-layer-path"
+                            d="M 216 92 A 402 402 0 0 1 395 164 L 404 148 A 420 420 0 0 0 218 74 Z"
+                            fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+                        <!-- Ocean Water Layer above Oceanic Crust -->
+                        <path onclick="inspectLayer('oceanic')" class="earth-layer-path"
+                            d="M 218 74 A 420 420 0 0 1 404 148 L 411 136 A 433 433 0 0 0 220 61 Z"
+                            fill="url(#oceanGrad)" opacity="0.95"/>
+
+                        <!-- TECTONIC PLATE BOUNDARY RIFT (Divergent / Subduction seam) -->
+                        <path id="svg-tectonic" onclick="inspectLayer('tectonic')" class="earth-layer-path"
+                            d="M 393 166 L 413 134 L 421 138 L 401 171 Z"
+                            fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+                        <!-- Glowing magma rising in plate boundary -->
+                        <circle cx="407" cy="152" r="5" fill="#ef4444" class="core-glow"/>
+
+                        <!-- 4B. CONTINENTAL CRUST (Right-lower arc portion of crust, thicker granite + mountains) -->
+                        <path id="svg-continental" onclick="inspectLayer('continental')" class="earth-layer-path"
+                            d="M 401 170 A 402 402 0 0 1 558 434 L 594 429 A 438 438 0 0 0 420 139 Z"
+                            fill="url(#continentGrad)" stroke="#14532d" stroke-width="1.5"/>
+                        <!-- Mountain peaks on Continental Crust -->
+                        <polygon points="455,172 475,152 492,202" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+                        <polygon points="475,152 482,168 469,165" fill="#f8fafc"/>
+                        <polygon points="485,195 506,178 518,228" fill="#64748b" stroke="#334155" stroke-width="1"/>
+                        <polygon points="506,178 511,192 499,189" fill="#f8fafc"/>
+
+                        <!-- 5. OUTER CORE (R: 95 to 195) -->
+                        <path id="svg-outercore" onclick="inspectLayer('outercore')" class="earth-layer-path"
+                            d="M 173 396 A 95 95 0 0 1 254 477 L 353 463 A 195 195 0 0 0 187 297 Z"
+                            fill="url(#outerCoreGrad)" stroke="#7c2d12" stroke-width="1.5"/>
+
+                        <!-- 6. INNER CORE (R: 0 to 95) -->
+                        <path id="svg-innercore" onclick="inspectLayer('innercore')" class="earth-layer-path core-glow"
+                            d="M 160 490 L 173 396 A 95 95 0 0 1 254 477 Z"
+                            fill="url(#innerCoreGrad)" stroke="#b45309" stroke-width="1.5"/>
+
+                        <!-- Pointer Lines from Anatomy to Drop Zones -->
+                        <!-- 1. Oceanic Crust pointer (top-left) -->
+                        <polyline points="295,88 265,42 215,42" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="295" cy="88" r="4" fill="#38bdf8"/>
+
+                        <!-- 2. Continental Crust pointer (top-right) -->
+                        <polyline points="495,215 555,95 605,95" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="495" cy="215" r="4" fill="#4ade80"/>
+
+                        <!-- 3. Tectonic Plate Boundary pointer (top-center) -->
+                        <polyline points="408,144 435,42 475,42" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="408" cy="144" r="4" fill="#facc15"/>
+
+                        <!-- 4. Lithosphere pointer (left-upper) -->
+                        <polyline points="200,105 155,135 135,135" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="200" cy="105" r="4" fill="#cbd5e1"/>
+
+                        <!-- 5. Asthenosphere pointer (right-mid-upper) -->
+                        <polyline points="420,255 565,185 605,185" fill="none" stroke="#fb923c" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="420" cy="255" r="4" fill="#fb923c"/>
+
+                        <!-- 6. Mesosphere pointer (right-mid) -->
+                        <polyline points="355,310 565,275 605,275" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="355" cy="310" r="4" fill="#f87171"/>
+
+                        <!-- 7. Outer Core pointer (right-lower) -->
+                        <polyline points="275,390 565,365 605,365" fill="none" stroke="#fdba74" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="275" cy="390" r="4" fill="#fdba74"/>
+
+                        <!-- 8. Inner Core pointer (bottom-right) -->
+                        <polyline points="195,455 565,455 605,455" fill="none" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3"/>
+                        <circle cx="195" cy="455" r="4" fill="#fef08a"/>
+                    </svg>
+
+                    <!-- HTML Drop Zones Positioned Precisely Over Pointer Ends -->
+                    <!-- Top-Left: Oceanic Crust -->
+                    <div id="dz-oceanic" data-target="oceanic" onclick="handleDropZoneClick('oceanic')"
+                         class="drop-zone absolute top-[2.5%] left-[2%] w-[24%] min-h-[38px] rounded-xl border-2 border-dashed border-sky-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-sky-200/70 text-center shadow-lg cursor-pointer">
+                        Drop Oceanic Crust
+                    </div>
+
+                    <!-- Top-Center-Right: Tectonic Plate Boundary -->
+                    <div id="dz-tectonic" data-target="tectonic" onclick="handleDropZoneClick('tectonic')"
+                         class="drop-zone absolute top-[2.5%] left-[57%] w-[26%] min-h-[38px] rounded-xl border-2 border-dashed border-yellow-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-yellow-200/70 text-center shadow-lg cursor-pointer">
+                        Drop Plate Boundary
+                    </div>
+
+                    <!-- Left-Upper: Lithosphere -->
+                    <div id="dz-lithosphere" data-target="lithosphere" onclick="handleDropZoneClick('lithosphere')"
+                         class="drop-zone absolute top-[19%] left-[1.5%] w-[22%] min-h-[40px] rounded-xl border-2 border-dashed border-slate-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-slate-300/70 text-center shadow-lg cursor-pointer">
+                        Drop Lithosphere
+                    </div>
+
+                    <!-- Right Column Stack: Continental Crust, Asthenosphere, Mesosphere, Outer Core, Inner Core -->
+                    <div id="dz-continental" data-target="continental" onclick="handleDropZoneClick('continental')"
+                         class="drop-zone absolute top-[12.5%] right-[1.5%] w-[24.5%] min-h-[38px] rounded-xl border-2 border-dashed border-emerald-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-emerald-200/70 text-center shadow-lg cursor-pointer">
+                        Drop Continental Crust
+                    </div>
+
+                    <div id="dz-asthenosphere" data-target="asthenosphere" onclick="handleDropZoneClick('asthenosphere')"
+                         class="drop-zone absolute top-[28.5%] right-[1.5%] w-[24.5%] min-h-[38px] rounded-xl border-2 border-dashed border-orange-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-orange-200/70 text-center shadow-lg cursor-pointer">
+                        Drop Asthenosphere
+                    </div>
+
+                    <div id="dz-mesosphere" data-target="mesosphere" onclick="handleDropZoneClick('mesosphere')"
+                         class="drop-zone absolute top-[44.5%] right-[1.5%] w-[24.5%] min-h-[38px] rounded-xl border-2 border-dashed border-red-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-red-200/70 text-center shadow-lg cursor-pointer">
+                        Drop Mesosphere
+                    </div>
+
+                    <div id="dz-outercore" data-target="outercore" onclick="handleDropZoneClick('outercore')"
+                         class="drop-zone absolute top-[60.5%] right-[1.5%] w-[24.5%] min-h-[38px] rounded-xl border-2 border-dashed border-amber-400/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-amber-200/70 text-center shadow-lg cursor-pointer">
+                        Drop Outer Core
+                    </div>
+
+                    <div id="dz-innercore" data-target="innercore" onclick="handleDropZoneClick('innercore')"
+                         class="drop-zone absolute top-[76.5%] right-[1.5%] w-[24.5%] min-h-[38px] rounded-xl border-2 border-dashed border-yellow-300/70 bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-yellow-100/70 text-center shadow-lg cursor-pointer">
+                        Drop Inner Core
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 2: PROPERTIES, DEPTH & COMPOSITION SORTING LAB      -->
+        <!-- ========================================================= -->
+        <section id="stage-2" class="stage-view hidden space-y-6">
+            <!-- Property Cards Bank -->
+            <div class="bg-slate-800/85 border border-slate-700/80 rounded-3xl p-5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>🧪</span> Geological Clues & Scientific Facts
+                        </h2>
+                        <p class="text-xs text-slate-400">Drag (or click-to-place) each scientific fact card into the matching Earth layer bucket below!</p>
+                    </div>
+                    <span id="s2-progress" class="text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        0 / 12 Sorted
+                    </span>
+                </div>
+
+                <div id="s2-chip-bank" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- 6 Detailed Layer Buckets -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Bucket 1: Crust & Tectonic Plates -->
+                <div data-bucket="crust" onclick="handleBucketClick('crust')" class="drop-zone bg-gradient-to-b from-emerald-950/70 to-slate-900/90 border-2 border-dashed border-emerald-500/50 rounded-3xl p-4 min-h-[210px] flex flex-col cursor-pointer">
+                    <div class="flex items-center justify-between border-b border-emerald-500/30 pb-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
+                            <h3 class="font-bold text-emerald-300 text-base">1. Crust (Continental & Oceanic)</h3>
+                        </div>
+                        <span class="text-[11px] text-emerald-200/70 font-mono">5–70 km</span>
+                    </div>
+                    <div id="bucket-items-crust" class="space-y-2 flex-1"></div>
+                </div>
+
+                <!-- Bucket 2: Lithosphere -->
+                <div data-bucket="lithosphere" onclick="handleBucketClick('lithosphere')" class="drop-zone bg-gradient-to-b from-slate-800/80 to-slate-900/90 border-2 border-dashed border-slate-400/50 rounded-3xl p-4 min-h-[210px] flex flex-col cursor-pointer">
+                    <div class="flex items-center justify-between border-b border-slate-500/30 pb-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-slate-300"></span>
+                            <h3 class="font-bold text-slate-200 text-base">2. Lithosphere (Upper Mantle)</h3>
+                        </div>
+                        <span class="text-[11px] text-slate-300/70 font-mono">0–100 km</span>
+                    </div>
+                    <div id="bucket-items-lithosphere" class="space-y-2 flex-1"></div>
+                </div>
+
+                <!-- Bucket 3: Asthenosphere -->
+                <div data-bucket="asthenosphere" onclick="handleBucketClick('asthenosphere')" class="drop-zone bg-gradient-to-b from-orange-950/70 to-slate-900/90 border-2 border-dashed border-orange-500/50 rounded-3xl p-4 min-h-[210px] flex flex-col cursor-pointer">
+                    <div class="flex items-center justify-between border-b border-orange-500/30 pb-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-orange-400"></span>
+                            <h3 class="font-bold text-orange-300 text-base">3. Asthenosphere (Plastic Mantle)</h3>
+                        </div>
+                        <span class="text-[11px] text-orange-200/70 font-mono">100–660 km</span>
+                    </div>
+                    <div id="bucket-items-asthenosphere" class="space-y-2 flex-1"></div>
+                </div>
+
+                <!-- Bucket 4: Mesosphere (Lower Mantle) -->
+                <div data-bucket="mesosphere" onclick="handleBucketClick('mesosphere')" class="drop-zone bg-gradient-to-b from-red-950/70 to-slate-900/90 border-2 border-dashed border-red-500/50 rounded-3xl p-4 min-h-[210px] flex flex-col cursor-pointer">
+                    <div class="flex items-center justify-between border-b border-red-500/30 pb-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-red-500"></span>
+                            <h3 class="font-bold text-red-300 text-base">4. Mesosphere (Lower Mantle)</h3>
+                        </div>
+                        <span class="text-[11px] text-red-200/70 font-mono">660–2,890 km</span>
+                    </div>
+                    <div id="bucket-items-mesosphere" class="space-y-2 flex-1"></div>
+                </div>
+
+                <!-- Bucket 5: Outer Core -->
+                <div data-bucket="outercore" onclick="handleBucketClick('outercore')" class="drop-zone bg-gradient-to-b from-amber-950/70 to-slate-900/90 border-2 border-dashed border-amber-500/50 rounded-3xl p-4 min-h-[210px] flex flex-col cursor-pointer">
+                    <div class="flex items-center justify-between border-b border-amber-500/30 pb-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-amber-400"></span>
+                            <h3 class="font-bold text-amber-300 text-base">5. Outer Core (Liquid Metal)</h3>
+                        </div>
+                        <span class="text-[11px] text-amber-200/70 font-mono">2,890–5,150 km</span>
+                    </div>
+                    <div id="bucket-items-outercore" class="space-y-2 flex-1"></div>
+                </div>
+
+                <!-- Bucket 6: Inner Core -->
+                <div data-bucket="innercore" onclick="handleBucketClick('innercore')" class="drop-zone bg-gradient-to-b from-yellow-950/70 to-slate-900/90 border-2 border-dashed border-yellow-400/50 rounded-3xl p-4 min-h-[210px] flex flex-col cursor-pointer">
+                    <div class="flex items-center justify-between border-b border-yellow-400/30 pb-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-yellow-300"></span>
+                            <h3 class="font-bold text-yellow-200 text-base">6. Inner Core (Solid Sphere)</h3>
+                        </div>
+                        <span class="text-[11px] text-yellow-200/70 font-mono">5,150–6,371 km</span>
+                    </div>
+                    <div id="bucket-items-innercore" class="space-y-2 flex-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 3: TECTONIC PLATES MAP & CONVECTION SIMULATOR       -->
+        <!-- ========================================================= -->
+        <section id="stage-3" class="stage-view hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Major Tectonic Plates Drag & Drop Map -->
+                <div class="lg:col-span-8 bg-slate-900/90 border border-slate-700/80 rounded-3xl p-5 shadow-2xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                                <span>🧩</span> Major Tectonic Plates of the Lithosphere
+                            </h2>
+                            <p class="text-xs text-slate-400">Drag the 7 major lithospheric plates onto their global locations, then test mantle convection!</p>
+                        </div>
+                        <span id="s3-progress" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                            0 / 7 Plates Placed
+                        </span>
+                    </div>
+
+                    <!-- Draggable Plate Chips -->
+                    <div id="s3-chip-bank" class="flex flex-wrap gap-2 mb-4 p-3 bg-slate-800/70 rounded-2xl border border-slate-700/60">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- Interactive Tectonic Plates World Map SVG -->
+                    <div class="relative w-full aspect-[16/9] bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
+                        <svg viewBox="0 0 800 450" class="w-full h-full">
+                            <!-- Ocean Grid Background -->
+                            <rect width="800" height="450" fill="#07192d"/>
+                            <g stroke="#0f294a" stroke-width="1">
+                                <line x1="0" y1="90" x2="800" y2="90"/>
+                                <line x1="0" y1="180" x2="800" y2="180"/>
+                                <line x1="0" y1="270" x2="800" y2="270"/>
+                                <line x1="0" y1="360" x2="800" y2="360"/>
+                                <line x1="160" y1="0" x2="160" y2="450"/>
+                                <line x1="320" y1="0" x2="320" y2="450"/>
+                                <line x1="480" y1="0" x2="480" y2="450"/>
+                                <line x1="640" y1="0" x2="640" y2="450"/>
+                            </g>
+
+                            <!-- Stylized Plate Regions & Tectonic Fault Lines -->
+                            <!-- 1. Pacific Plate (West/Central Ocean) -->
+                            <path d="M 20 90 L 185 85 L 220 210 L 195 335 L 25 340 Z" fill="#0ea5e9" fill-opacity="0.22" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <!-- 2. North American Plate -->
+                            <path d="M 185 50 L 345 45 L 335 195 L 210 205 L 185 85 Z" fill="#10b981" fill-opacity="0.25" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <!-- Stylized North America landmass -->
+                            <path d="M 205 75 L 310 70 L 295 145 L 250 185 L 215 140 Z" fill="#15803d" opacity="0.65"/>
+
+                            <!-- 3. South American Plate -->
+                            <path d="M 220 210 L 365 205 L 360 365 L 215 365 Z" fill="#84cc16" fill-opacity="0.25" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <!-- Stylized South America landmass -->
+                            <path d="M 265 220 L 325 245 L 305 345 L 270 340 Z" fill="#4d7c0f" opacity="0.65"/>
+
+                            <!-- 4. Eurasian Plate -->
+                            <path d="M 355 45 L 755 50 L 745 215 L 515 210 L 365 185 Z" fill="#a855f7" fill-opacity="0.22" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <!-- Stylized Eurasia landmass -->
+                            <path d="M 390 75 L 690 70 L 710 165 L 540 175 L 400 155 Z" fill="#6b21a8" opacity="0.55"/>
+
+                            <!-- 5. African Plate -->
+                            <path d="M 365 190 L 515 200 L 520 355 L 365 355 Z" fill="#f59e0b" fill-opacity="0.22" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <!-- Stylized Africa landmass -->
+                            <path d="M 395 205 L 485 210 L 470 330 L 420 325 Z" fill="#b45309" opacity="0.65"/>
+
+                            <!-- 6. Indo-Australian Plate -->
+                            <path d="M 520 210 L 760 215 L 765 365 L 525 360 Z" fill="#ec4899" fill-opacity="0.22" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <!-- Stylized India & Australia -->
+                            <polygon points="555,212 585,212 570,255" fill="#be185d" opacity="0.7"/>
+                            <path d="M 635 275 L 725 270 L 730 335 L 640 335 Z" fill="#be185d" opacity="0.7"/>
+
+                            <!-- 7. Antarctic Plate -->
+                            <path d="M 20 370 L 780 370 L 780 440 L 20 440 Z" fill="#e2e8f0" fill-opacity="0.22" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <path d="M 90 395 L 710 395 L 735 430 L 65 430 Z" fill="#cbd5e1" opacity="0.6"/>
+
+                            <!-- Subduction / Ring of Fire Arrows -->
+                            <text x="45" y="75" fill="#fb923c" font-size="11" font-weight="bold">🔥 Ring of Fire</text>
+                        </svg>
+
+                        <!-- Drop Zones for the 7 Tectonic Plates -->
+                        <div id="pz-pacific" data-plate="pacific" onclick="handlePlateZoneClick('pacific')"
+                             class="drop-zone absolute top-[38%] left-[3%] w-[19%] min-h-[34px] rounded-xl border-2 border-dashed border-sky-400/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-sky-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+
+                        <div id="pz-northamerica" data-plate="northamerica" onclick="handlePlateZoneClick('northamerica')"
+                             class="drop-zone absolute top-[22%] left-[24%] w-[19%] min-h-[34px] rounded-xl border-2 border-dashed border-emerald-400/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-emerald-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+
+                        <div id="pz-southamerica" data-plate="southamerica" onclick="handlePlateZoneClick('southamerica')"
+                             class="drop-zone absolute top-[58%] left-[27%] w-[19%] min-h-[34px] rounded-xl border-2 border-dashed border-lime-400/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-lime-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+
+                        <div id="pz-eurasian" data-plate="eurasian" onclick="handlePlateZoneClick('eurasian')"
+                             class="drop-zone absolute top-[21%] left-[56%] w-[21%] min-h-[34px] rounded-xl border-2 border-dashed border-purple-400/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-purple-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+
+                        <div id="pz-african" data-plate="african" onclick="handlePlateZoneClick('african')"
+                             class="drop-zone absolute top-[56%] left-[47%] w-[17%] min-h-[34px] rounded-xl border-2 border-dashed border-amber-400/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-amber-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+
+                        <div id="pz-indoaustralian" data-plate="indoaustralian" onclick="handlePlateZoneClick('indoaustralian')"
+                             class="drop-zone absolute top-[58%] left-[71%] w-[22%] min-h-[34px] rounded-xl border-2 border-dashed border-pink-400/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-pink-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+
+                        <div id="pz-antarctic" data-plate="antarctic" onclick="handlePlateZoneClick('antarctic')"
+                             class="drop-zone absolute bottom-[3%] left-[38%] w-[24%] min-h-[32px] rounded-xl border-2 border-dashed border-slate-300/80 bg-slate-900/90 flex items-center justify-center px-1.5 py-1 text-[10px] sm:text-xs font-bold text-slate-200/80 text-center cursor-pointer">
+                            ? Plate
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Mantle Convection & Plate Boundary Simulator -->
+                <div class="lg:col-span-4 bg-slate-800/85 border border-slate-700/80 rounded-3xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-amber-300 flex items-center gap-2 mb-1">
+                            <span>🌋</span> Convection & Plate Motion Lab
+                        </h3>
+                        <p class="text-xs text-slate-300 mb-3">
+                            Heat from the <strong>Core & Mesosphere</strong> warms the plastic <strong>Asthenosphere</strong>, creating convection currents that move the rigid <strong>Lithospheric Plates</strong> above!
+                        </p>
+
+                        <!-- Interactive Boundary Buttons -->
+                        <div class="grid grid-cols-3 gap-1.5 mb-3">
+                            <button onclick="setBoundaryMode('divergent')" id="btn-divergent" class="boundary-btn px-2 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow">
+                                ↔ Divergent
+                            </button>
+                            <button onclick="setBoundaryMode('convergent')" id="btn-convergent" class="boundary-btn px-2 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600">
+                                →← Convergent
+                            </button>
+                            <button onclick="setBoundaryMode('transform')" id="btn-transform" class="boundary-btn px-2 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600">
+                                ⇅ Transform
+                            </button>
+                        </div>
+
+                        <!-- Live Animated Canvas for Convection Currents -->
+                        <div class="w-full h-48 rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 relative">
+                            <canvas id="convection-canvas" class="w-full h-full block"></canvas>
+                        </div>
+
+                        <div id="boundary-explanation" class="mt-3 p-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-xs text-slate-200 leading-relaxed">
+                            <strong class="text-orange-400">Divergent Boundary (Pulling Apart):</strong> Rising hot magma in the asthenosphere pushes two lithospheric plates apart, forming mid-ocean ridges and rift valleys!
+                        </div>
+                    </div>
+
+                    <!-- Quick Mastery Check Question -->
+                    <div class="bg-indigo-950/60 border border-indigo-500/40 rounded-2xl p-3.5">
+                        <p class="text-xs font-bold text-indigo-300 mb-2">⚡ Quick Mastery Check:</p>
+                        <p id="quiz-question" class="text-xs text-white font-medium mb-2.5">
+                            Which combination of layers makes up Earth's rigid Tectonic Plates?
+                        </p>
+                        <div id="quiz-options" class="space-y-1.5">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Study Field Guide Modal -->
+    <div id="study-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🌍</span>
+                    <h2 class="text-xl font-bold text-white">Earth's Layers Field Guide</h2>
+                </div>
+                <button onclick="toggleStudyGuide()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-300">
+                <div class="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30">
+                    <h3 class="font-bold text-emerald-300 text-base mb-1">1. Crust (Continental & Oceanic)</h3>
+                    <p>Earth's thinnest, outermost compositional layer. <strong>Continental Crust</strong> (30–70 km thick) is mostly lighter granite rock. <strong>Oceanic Crust</strong> (5–10 km thick) is denser basalt rock beneath the oceans.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-orange-950/40 border border-orange-500/30">
+                    <h3 class="font-bold text-orange-300 text-base mb-1">2. The Mantle (Divided into 3 Mechanical Layers)</h3>
+                    <ul class="list-disc pl-5 space-y-1.5 mt-1">
+                        <li><strong class="text-slate-200">Lithosphere (0–100 km):</strong> Combines the <em>Crust + rigid uppermost Mantle</em>. Cool, brittle, and broken into giant puzzle pieces called <strong>Tectonic Plates</strong>.</li>
+                        <li><strong class="text-orange-300">Asthenosphere (100–660 km):</strong> Soft, hot, "plastic" flowing layer of the upper mantle. Slow <strong>convection currents</strong> here carry the lithospheric plates above.</li>
+                        <li><strong class="text-red-300">Mesosphere / Lower Mantle (660–2,890 km):</strong> Strong, rigid lower part of the mantle. Extreme pressure keeps these hot silicate rocks solid.</li>
+                    </ul>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/30">
+                    <h3 class="font-bold text-amber-300 text-base mb-1">3. The Core (Outer Core & Inner Core)</h3>
+                    <ul class="list-disc pl-5 space-y-1.5 mt-1">
+                        <li><strong class="text-amber-300">Outer Core (2,890–5,150 km):</strong> Swirling <strong>liquid iron and nickel</strong>. Its convective electric currents generate Earth's protective magnetic field!</li>
+                        <li><strong class="text-yellow-200">Inner Core (5,150–6,371 km):</strong> A super-hot (~5,400°C), <strong>solid iron and nickel</strong> sphere kept solid by crushing pressure at Earth's center.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Celebration Modal -->
+    <div id="victory-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop">
+            <div class="text-5xl mb-3">🏆</div>
+            <h2 id="victory-title" class="text-2xl font-bold text-amber-300 mb-2">Stage Mastered!</h2>
+            <p id="victory-msg" class="text-sm text-slate-300 mb-5">
+                Awesome geological work! You accurately identified Earth's layers and sub-layers.
+            </p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="closeVictoryModal()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold">
+                    Keep Exploring
+                </button>
+                <button id="next-stage-btn" onclick="goNextStage()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 text-sm font-bold shadow-lg">
+                    Next Stage →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. GAME STATE & SCIENTIFIC DATA DEFINITIONS
+        // =========================================================================
+        let score = 0;
+        let currentStage = 1;
+        let soundEnabled = true;
+        let selectedChipId = null; // Supports click-to-place accessibility
+        let boundaryMode = 'divergent';
+
+        // Detailed Layer Info for Inspector & Stage 1
+        const LAYER_DETAILS = {
+            oceanic: {
+                title: "Oceanic Crust",
+                subtitle: "Depth: 5–10 km • Solid Basalt • High Density",
+                color: "#38bdf8",
+                desc: "Thin, dense crust beneath Earth's oceans made primarily of dark basaltic rock. It is younger and heavier than continental crust, causing it to subduct at convergent boundaries."
+            },
+            continental: {
+                title: "Continental Crust",
+                subtitle: "Depth: 30–70 km • Solid Granite • Lower Density",
+                color: "#4ade80",
+                desc: "Thick, buoyant crust forming Earth's continents and mountain ranges. Made mostly of lighter granitic rocks rich in silica and aluminum."
+            },
+            tectonic: {
+                title: "Tectonic Plate Boundary",
+                subtitle: "Lithospheric Fault Zone • Earthquakes & Volcanism",
+                color: "#facc15",
+                desc: "Where giant slabs of the lithosphere meet! Plates diverge (pull apart), converge (collide/subduct), or transform (slide past), reshaping Earth's surface."
+            },
+            lithosphere: {
+                title: "Lithosphere (Uppermost Mantle + Crust)",
+                subtitle: "Depth: 0–100 km • Rigid & Brittle Solid",
+                color: "#cbd5e1",
+                desc: "Mechanical outer shell combining the entire Crust and the cool, rigid uppermost Mantle. Broken into tectonic plates that float on the asthenosphere."
+            },
+            asthenosphere: {
+                title: "Asthenosphere (Plastic Upper Mantle)",
+                subtitle: "Depth: 100–660 km • Soft, Ductile 'Plastic' Solid",
+                color: "#fb923c",
+                desc: "Hot, weak zone of the upper mantle capable of slow solid-state flow. Rising and sinking convection currents here drive the movement of tectonic plates!"
+            },
+            mesosphere: {
+                title: "Mesosphere (Lower Mantle)",
+                subtitle: "Depth: 660–2,890 km • Rigid High-Pressure Solid",
+                color: "#f87171",
+                desc: "The strong, dense lower part of the mantle extending down to the core. Intense pressure prevents melting despite temperatures exceeding 3,000°C."
+            },
+            outercore: {
+                title: "Outer Core",
+                subtitle: "Depth: 2,890–5,150 km • Liquid Iron & Nickel",
+                color: "#fdba74",
+                desc: "Earth's only completely liquid layer! Swirling currents of molten iron and nickel create a geodynamo that powers Earth's magnetic field."
+            },
+            innercore: {
+                title: "Inner Core",
+                subtitle: "Depth: 5,150–6,371 km • Solid Iron & Nickel Sphere",
+                color: "#fef08a",
+                desc: "At the center of the Earth, temperatures reach ~5,400°C (as hot as the Sun's surface), yet immense pressure squeezes iron and nickel into a solid crystal ball."
+            }
+        };
+
+        // Stage 1 Draggable Chips
+        const STAGE1_CHIPS = [
+            { id: "oceanic", label: "Oceanic Crust", colorClass: "bg-sky-600 text-white border-sky-400" },
+            { id: "continental", label: "Continental Crust", colorClass: "bg-emerald-600 text-white border-emerald-400" },
+            { id: "tectonic", label: "Tectonic Plate Boundary", colorClass: "bg-yellow-500 text-slate-950 border-yellow-300" },
+            { id: "lithosphere", label: "Lithosphere (Crust + Upper Mantle)", colorClass: "bg-slate-600 text-white border-slate-400" },
+            { id: "asthenosphere", label: "Asthenosphere (Plastic Mantle)", colorClass: "bg-orange-600 text-white border-orange-400" },
+            { id: "mesosphere", label: "Mesosphere (Lower Mantle)", colorClass: "bg-red-700 text-white border-red-400" },
+            { id: "outercore", label: "Outer Core (Liquid)", colorClass: "bg-amber-600 text-white border-amber-400" },
+            { id: "innercore", label: "Inner Core (Solid)", colorClass: "bg-yellow-400 text-slate-950 border-yellow-200" }
+        ];
+
+        // Stage 2 Property Sorting Cards
+        const STAGE2_CARDS = [
+            { id: "c1", target: "crust", text: "Divided into dense basaltic Oceanic & thick granitic Continental rock" },
+            { id: "c2", target: "crust", text: "Thinnest outermost compositional layer (5 km to 70 km)" },
+            { id: "l1", target: "lithosphere", text: "Combines Crust + rigid uppermost Mantle into Tectonic Plates" },
+            { id: "l2", target: "lithosphere", text: "Cool, brittle outer shell that fractures to cause earthquakes" },
+            { id: "a1", target: "asthenosphere", text: "Soft, 'plastic' flowing upper mantle where convection currents occur" },
+            { id: "a2", target: "asthenosphere", text: "Ductile mantle zone (100–660 km) on which tectonic plates glide" },
+            { id: "m1", target: "mesosphere", text: "Strong, rigid lower mantle kept solid by immense pressure (660–2,890 km)" },
+            { id: "m2", target: "mesosphere", text: "Transfers heat upward from the core boundary toward the upper mantle" },
+            { id: "o1", target: "outercore", text: "Swirling liquid iron & nickel that generates Earth's magnetic field" },
+            { id: "o2", target: "outercore", text: "Only completely liquid layer; S-waves cannot pass through it" },
+            { id: "i1", target: "innercore", text: "Solid iron & nickel sphere at Earth's center (~5,400°C)" },
+            { id: "i2", target: "innercore", text: "Crushing pressure prevents melting despite Sun-like heat" }
+        ];
+
+        // Stage 3 Major Tectonic Plates
+        const STAGE3_PLATES = [
+            { id: "pacific", label: "Pacific Plate", colorClass: "bg-sky-600 text-white border-sky-400" },
+            { id: "northamerica", label: "North American Plate", colorClass: "bg-emerald-600 text-white border-emerald-400" },
+            { id: "southamerica", label: "South American Plate", colorClass: "bg-lime-600 text-white border-lime-400" },
+            { id: "eurasian", label: "Eurasian Plate", colorClass: "bg-purple-600 text-white border-purple-400" },
+            { id: "african", label: "African Plate", colorClass: "bg-amber-600 text-white border-amber-400" },
+            { id: "indoaustralian", label: "Indo-Australian Plate", colorClass: "bg-pink-600 text-white border-pink-400" },
+            { id: "antarctic", label: "Antarctic Plate", colorClass: "bg-slate-600 text-white border-slate-300" }
+        ];
+
+        // Stage 3 Quick Mastery Quiz Questions
+        const QUIZ_QUESTIONS = [
+            {
+                q: "Which layers combine to form Earth's rigid Tectonic Plates?",
+                options: [
+                    "Crust + Rigid Uppermost Mantle (Lithosphere)",
+                    "Asthenosphere + Outer Core",
+                    "Mesosphere + Inner Core"
+                ],
+                correct: 0
+            },
+            {
+                q: "What drives the movement of tectonic plates in the Asthenosphere?",
+                options: [
+                    "Ocean tides and wind",
+                    "Thermal convection currents in plastic mantle rock",
+                    "Earth's solid Inner Core spinning backwards"
+                ],
+                correct: 1
+            },
+            {
+                q: "Which layer is liquid iron & nickel and creates Earth's magnetic field?",
+                options: [
+                    "Inner Core",
+                    "Mesosphere",
+                    "Outer Core"
+                ],
+                correct: 2
+            }
+        ];
+        let currentQuizIndex = 0;
+
+        // Progress trackers
+        let s1Placed = new Set();
+        let s2Placed = new Set();
+        let s3Placed = new Set();
+
+        // =========================================================================
+        // 2. SOUND EFFECTS ENGINE (Tone.js Synthesizer - Zero External Assets)
+        // =========================================================================
+        let synth = null;
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -10;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'pickup') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease(["E5", "G5", "C6"], "16n", now);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["F3", "E3"], "16n", now);
+                } else if (type === 'victory') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.3);
+                }
+            } catch (e) {
+                // Ignore audio errors if browser blocks autoplay prior to gesture
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+            showToast(soundEnabled ? "Sound effects enabled" : "Sound effects muted", "info");
+        }
+
+        // =========================================================================
+        // 3. UI HELPERS & FEEDBACK TOASTS
+        // =========================================================================
+        let toastTimeout = null;
+        function showToast(message, type = "success") {
+            const banner = document.getElementById('toast-banner');
+            const content = document.getElementById('toast-content');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-text');
+
+            text.textContent = message;
+
+            if (type === "success") {
+                content.className = "px-5 py-3 rounded-2xl shadow-2xl border font-semibold text-sm flex items-center gap-3 backdrop-blur-md bg-emerald-950/90 border-emerald-400 text-emerald-100";
+                icon.textContent = "✅";
+            } else if (type === "error") {
+                content.className = "px-5 py-3 rounded-2xl shadow-2xl border font-semibold text-sm flex items-center gap-3 backdrop-blur-md bg-rose-950/90 border-rose-400 text-rose-100";
+                icon.textContent = "❌";
+            } else {
+                content.className = "px-5 py-3 rounded-2xl shadow-2xl border font-semibold text-sm flex items-center gap-3 backdrop-blur-md bg-slate-900/95 border-sky-400 text-sky-100";
+                icon.textContent = "💡";
+            }
+
+            banner.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('opacity-0', 'translate-y-4');
+            }, 2600);
+        }
+
+        function updateScore(delta) {
+            score = Math.max(0, score + delta);
+            document.getElementById('score-display').textContent = score;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // =========================================================================
+        // 4. STAGE NAVIGATION & MODALS
+        // =========================================================================
+        function switchStage(stageNum) {
+            currentStage = stageNum;
+            selectedChipId = null;
+
+            // Update Tabs
+            document.querySelectorAll('.stage-tab').forEach((btn, idx) => {
+                const num = idx + 1;
+                if (num === stageNum) {
+                    btn.className = "stage-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-md";
+                } else {
+                    btn.className = "stage-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:bg-slate-700/70";
+                }
+            });
+
+            // Show active section
+            document.querySelectorAll('.stage-view').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`stage-${stageNum}`).classList.remove('hidden');
+
+            // Update instructions banner
+            const inst = document.getElementById('stage-instruction');
+            if (stageNum === 1) {
+                inst.innerHTML = `<strong class="text-sky-300">Stage 1 — Cross-Section Anatomy:</strong> Drag each label onto its matching pointer slot on the Earth wedge (or click a chip, then click a slot).`;
+            } else if (stageNum === 2) {
+                inst.innerHTML = `<strong class="text-emerald-300">Stage 2 — Properties & Depth Lab:</strong> Sort the 12 geological clues into the correct compositional and mechanical layer buckets.`;
+            } else {
+                inst.innerHTML = `<strong class="text-amber-300">Stage 3 — Tectonic Plates & Convection:</strong> Place the 7 major lithospheric plates on the map and explore how asthenosphere convection moves them!`;
+                resizeConvectionCanvas();
+            }
+        }
+
+        function toggleStudyGuide() {
+            const modal = document.getElementById('study-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function showVictory(title, msg, hasNext = true) {
+            playSound('victory');
+            document.getElementById('victory-title').textContent = title;
+            document.getElementById('victory-msg').textContent = msg;
+            const nextBtn = document.getElementById('next-stage-btn');
+            if (hasNext) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.add('hidden');
+            }
+            document.getElementById('victory-modal').classList.remove('hidden');
+        }
+
+        function closeVictoryModal() {
+            document.getElementById('victory-modal').classList.add('hidden');
+        }
+
+        function goNextStage() {
+            closeVictoryModal();
+            if (currentStage < 3) {
+                switchStage(currentStage + 1);
+            }
+        }
+
+        // =========================================================================
+        // 5. STAGE 1 LOGIC: CROSS-SECTION DRAG & DROP + LAYER INSPECTOR
+        // =========================================================================
+        function initStage1() {
+            s1Placed.clear();
+            selectedChipId = null;
+            document.getElementById('s1-progress').textContent = `0 / ${STAGE1_CHIPS.length} Placed`;
+
+            // Reset Drop Zones
+            const defaultTexts = {
+                oceanic: "Drop Oceanic Crust",
+                continental: "Drop Continental Crust",
+                tectonic: "Drop Plate Boundary",
+                lithosphere: "Drop Lithosphere",
+                asthenosphere: "Drop Asthenosphere",
+                mesosphere: "Drop Mesosphere",
+                outercore: "Drop Outer Core",
+                innercore: "Drop Inner Core"
+            };
+
+            Object.keys(defaultTexts).forEach(key => {
+                const dz = document.getElementById(`dz-${key}`);
+                dz.textContent = defaultTexts[key];
+                dz.className = "drop-zone absolute rounded-xl border-2 border-dashed bg-slate-900/90 flex items-center justify-center px-2 py-1 text-[11px] sm:text-xs font-semibold text-center shadow-lg cursor-pointer";
+                // Re-apply specific positioning classes
+                if (key === 'oceanic') dz.classList.add('top-[2.5%]', 'left-[2%]', 'w-[24%]', 'min-h-[38px]', 'border-sky-400/70', 'text-sky-200/70');
+                if (key === 'tectonic') dz.classList.add('top-[2.5%]', 'left-[57%]', 'w-[26%]', 'min-h-[38px]', 'border-yellow-400/70', 'text-yellow-200/70');
+                if (key === 'lithosphere') dz.classList.add('top-[19%]', 'left-[1.5%]', 'w-[22%]', 'min-h-[40px]', 'border-slate-400/70', 'text-slate-300/70');
+                if (key === 'continental') dz.classList.add('top-[12.5%]', 'right-[1.5%]', 'w-[24.5%]', 'min-h-[38px]', 'border-emerald-400/70', 'text-emerald-200/70');
+                if (key === 'asthenosphere') dz.classList.add('top-[28.5%]', 'right-[1.5%]', 'w-[24.5%]', 'min-h-[38px]', 'border-orange-400/70', 'text-orange-200/70');
+                if (key === 'mesosphere') dz.classList.add('top-[44.5%]', 'right-[1.5%]', 'w-[24.5%]', 'min-h-[38px]', 'border-red-400/70', 'text-red-200/70');
+                if (key === 'outercore') dz.classList.add('top-[60.5%]', 'right-[1.5%]', 'w-[24.5%]', 'min-h-[38px]', 'border-amber-400/70', 'text-amber-200/70');
+                if (key === 'innercore') dz.classList.add('top-[76.5%]', 'right-[1.5%]', 'w-[24.5%]', 'min-h-[38px]', 'border-yellow-300/70', 'text-yellow-100/70');
+            });
+
+            // Populate shuffled chips
+            const bank = document.getElementById('s1-chip-bank');
+            bank.innerHTML = '';
+            shuffleArray(STAGE1_CHIPS).forEach(chip => {
+                const el = document.createElement('div');
+                el.id = `s1-chip-${chip.id}`;
+                el.draggable = true;
+                el.dataset.id = chip.id;
+                el.className = `drag-chip px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold ${chip.colorClass}`;
+                el.textContent = chip.label;
+
+                // Drag events
+                el.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', chip.id);
+                    e.dataTransfer.setData('stage', '1');
+                    selectChip(chip.id, 's1-chip-');
+                });
+
+                // Click-to-select fallback
+                el.addEventListener('click', () => {
+                    selectChip(chip.id, 's1-chip-');
+                });
+
+                bank.appendChild(el);
+            });
+        }
+
+        function selectChip(id, prefix) {
+            playSound('pickup');
+            document.querySelectorAll('.drag-chip').forEach(c => c.classList.remove('selected-chip'));
+            if (selectedChipId === id) {
+                selectedChipId = null;
+                return;
+            }
+            selectedChipId = id;
+            const targetEl = document.getElementById(`${prefix}${id}`);
+            if (targetEl) targetEl.classList.add('selected-chip');
+        }
+
+        function handleDropZoneClick(targetId) {
+            inspectLayer(targetId);
+            if (!selectedChipId) return;
+            attemptStage1Match(selectedChipId, targetId);
+        }
+
+        function attemptStage1Match(draggedId, targetId) {
+            if (s1Placed.has(targetId)) return;
+
+            const dz = document.getElementById(`dz-${targetId}`);
+            if (draggedId === targetId) {
+                // Correct match!
+                s1Placed.add(targetId);
+                const chipData = STAGE1_CHIPS.find(c => c.id === draggedId);
+                const chipEl = document.getElementById(`s1-chip-${draggedId}`);
+                if (chipEl) chipEl.remove();
+
+                dz.textContent = `✓ ${chipData.label}`;
+                dz.classList.remove('border-dashed');
+                dz.classList.add('filled', 'bg-emerald-900/95', 'border-emerald-400', 'text-emerald-100', 'animate-pop');
+
+                selectedChipId = null;
+                updateScore(15);
+                playSound('correct');
+                inspectLayer(targetId);
+                showToast(`Spot on! ${chipData.label} (+15 pts)`, "success");
+
+                document.getElementById('s1-progress').textContent = `${s1Placed.size} / ${STAGE1_CHIPS.length} Placed`;
+
+                if (s1Placed.size === STAGE1_CHIPS.length) {
+                    setTimeout(() => {
+                        showVictory(
+                            "Cross-Section Mastered!",
+                            "You accurately labeled Earth's crust, lithospheric plates, asthenosphere, mesosphere, and inner/outer core!",
+                            true
+                        );
+                    }, 500);
+                }
+            } else {
+                // Wrong match
+                dz.classList.add('animate-shake', 'border-rose-500');
+                setTimeout(() => dz.classList.remove('animate-shake', 'border-rose-500'), 450);
+                updateScore(-2);
+                playSound('wrong');
+                showToast("Not quite! Check the pointer line depth and layer properties.", "error");
+            }
+        }
+
+        function inspectLayer(layerKey) {
+            const info = LAYER_DETAILS[layerKey];
+            if (!info) return;
+
+            // Highlight SVG slice
+            document.querySelectorAll('.earth-layer-path').forEach(p => p.classList.remove('earth-layer-active'));
+            const svgEl = document.getElementById(`svg-${layerKey}`);
+            if (svgEl) svgEl.classList.add('earth-layer-active');
+
+            document.getElementById('inspector-badge').style.backgroundColor = info.color;
+            document.getElementById('inspector-title').textContent = info.title;
+            document.getElementById('inspector-title').style.color = info.color;
+            document.getElementById('inspector-subtitle').textContent = info.subtitle;
+            document.getElementById('inspector-desc').textContent = info.desc;
+        }
+
+        // =========================================================================
+        // 6. STAGE 2 LOGIC: PROPERTIES & DEPTH BUCKET SORTING
+        // =========================================================================
+        function initStage2() {
+            s2Placed.clear();
+            selectedChipId = null;
+            document.getElementById('s2-progress').textContent = `0 / ${STAGE2_CARDS.length} Sorted`;
+
+            // Clear all 6 buckets
+            ['crust', 'lithosphere', 'asthenosphere', 'mesosphere', 'outercore', 'innercore'].forEach(b => {
+                document.getElementById(`bucket-items-${b}`).innerHTML = '';
+            });
+
+            // Populate shuffled property cards
+            const bank = document.getElementById('s2-chip-bank');
+            bank.innerHTML = '';
+            shuffleArray(STAGE2_CARDS).forEach(card => {
+                const el = document.createElement('div');
+                el.id = `s2-chip-${card.id}`;
+                el.draggable = true;
+                el.dataset.id = card.id;
+                el.className = "drag-chip bg-slate-700/95 hover:bg-slate-600 text-slate-100 border border-slate-500/80 p-3 rounded-2xl text-xs font-medium leading-snug";
+                el.textContent = card.text;
+
+                el.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', card.id);
+                    e.dataTransfer.setData('stage', '2');
+                    selectChip(card.id, 's2-chip-');
+                });
+
+                el.addEventListener('click', () => {
+                    selectChip(card.id, 's2-chip-');
+                });
+
+                bank.appendChild(el);
+            });
+        }
+
+        function handleBucketClick(bucketKey) {
+            if (!selectedChipId) return;
+            attemptStage2Match(selectedChipId, bucketKey);
+        }
+
+        function attemptStage2Match(cardId, bucketKey) {
+            if (s2Placed.has(cardId)) return;
+            const cardObj = STAGE2_CARDS.find(c => c.id === cardId);
+            if (!cardObj) return;
+
+            const bucketEl = document.querySelector(`[data-bucket="${bucketKey}"]`);
+
+            if (cardObj.target === bucketKey) {
+                s2Placed.add(cardId);
+                const chipEl = document.getElementById(`s2-chip-${cardId}`);
+                if (chipEl) chipEl.remove();
+
+                const placedBadge = document.createElement('div');
+                placedBadge.className = "bg-slate-950/80 border border-emerald-500/40 text-emerald-100 text-xs p-2.5 rounded-xl animate-pop";
+                placedBadge.innerHTML = `<span class="text-emerald-400 font-bold mr-1">✓</span> ${cardObj.text}`;
+                document.getElementById(`bucket-items-${bucketKey}`).appendChild(placedBadge);
+
+                selectedChipId = null;
+                updateScore(10);
+                playSound('correct');
+                showToast("Great scientific match! (+10 pts)", "success");
+
+                document.getElementById('s2-progress').textContent = `${s2Placed.size} / ${STAGE2_CARDS.length} Sorted`;
+
+                if (s2Placed.size === STAGE2_CARDS.length) {
+                    setTimeout(() => {
+                        showVictory(
+                            "Properties Lab Complete!",
+                            "You mastered the composition, depth, and state of matter of every layer from Crust to Inner Core!",
+                            true
+                        );
+                    }, 500);
+                }
+            } else {
+                bucketEl.classList.add('animate-shake', 'border-rose-500');
+                setTimeout(() => bucketEl.classList.remove('animate-shake', 'border-rose-500'), 450);
+                updateScore(-2);
+                playSound('wrong');
+                showToast("That property belongs to a different layer. Try again!", "error");
+            }
+        }
+
+        // =========================================================================
+        // 7. STAGE 3 LOGIC: TECTONIC PLATES MAP & CONVECTION SIMULATOR
+        // =========================================================================
+        function initStage3() {
+            s3Placed.clear();
+            selectedChipId = null;
+            document.getElementById('s3-progress').textContent = `0 / ${STAGE3_PLATES.length} Plates Placed`;
+
+            // Reset map drop zones
+            STAGE3_PLATES.forEach(p => {
+                const pz = document.getElementById(`pz-${p.id}`);
+                pz.textContent = "? Plate";
+                pz.classList.remove('filled', 'bg-emerald-900/95', 'border-emerald-400', 'text-emerald-100');
+                pz.classList.add('border-dashed');
+            });
+
+            // Populate plate chips
+            const bank = document.getElementById('s3-chip-bank');
+            bank.innerHTML = '';
+            shuffleArray(STAGE3_PLATES).forEach(plate => {
+                const el = document.createElement('div');
+                el.id = `s3-chip-${plate.id}`;
+                el.draggable = true;
+                el.dataset.id = plate.id;
+                el.className = `drag-chip px-3 py-1.5 rounded-xl border text-xs font-bold ${plate.colorClass}`;
+                el.textContent = plate.label;
+
+                el.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', plate.id);
+                    e.dataTransfer.setData('stage', '3');
+                    selectChip(plate.id, 's3-chip-');
+                });
+
+                el.addEventListener('click', () => {
+                    selectChip(plate.id, 's3-chip-');
+                });
+
+                bank.appendChild(el);
+            });
+
+            renderQuizQuestion();
+        }
+
+        function handlePlateZoneClick(plateId) {
+            if (!selectedChipId) return;
+            attemptStage3Match(selectedChipId, plateId);
+        }
+
+        function attemptStage3Match(draggedPlateId, targetPlateId) {
+            if (s3Placed.has(targetPlateId)) return;
+            const pz = document.getElementById(`pz-${targetPlateId}`);
+
+            if (draggedPlateId === targetPlateId) {
+                s3Placed.add(targetPlateId);
+                const plateObj = STAGE3_PLATES.find(p => p.id === draggedPlateId);
+                const chipEl = document.getElementById(`s3-chip-${draggedPlateId}`);
+                if (chipEl) chipEl.remove();
+
+                pz.textContent = `✓ ${plateObj.label}`;
+                pz.classList.remove('border-dashed');
+                pz.classList.add('filled', 'bg-emerald-900/95', 'border-emerald-400', 'text-emerald-100', 'animate-pop');
+
+                selectedChipId = null;
+                updateScore(15);
+                playSound('correct');
+                showToast(`Located ${plateObj.label}! (+15 pts)`, "success");
+
+                document.getElementById('s3-progress').textContent = `${s3Placed.size} / ${STAGE3_PLATES.length} Plates Placed`;
+
+                if (s3Placed.size === STAGE3_PLATES.length) {
+                    setTimeout(() => {
+                        showVictory(
+                            "Global Tectonics Champion!",
+                            "Congratulations! You have mastered Earth's interior structure, mantle sub-layers, and major tectonic plates!",
+                            false
+                        );
+                    }, 500);
+                }
+            } else {
+                pz.classList.add('animate-shake', 'border-rose-500');
+                setTimeout(() => pz.classList.remove('animate-shake', 'border-rose-500'), 450);
+                updateScore(-2);
+                playSound('wrong');
+                showToast("Check the continents and oceans beneath that plate zone!", "error");
+            }
+        }
+
+        // Quick Mastery Quiz in Stage 3
+        function renderQuizQuestion() {
+            const item = QUIZ_QUESTIONS[currentQuizIndex];
+            document.getElementById('quiz-question').textContent = item.q;
+            const optsContainer = document.getElementById('quiz-options');
+            optsContainer.innerHTML = '';
+
+            item.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-indigo-800/70 border border-slate-700 text-xs text-slate-200 transition";
+                btn.textContent = optText;
+                btn.onclick = () => {
+                    if (idx === item.correct) {
+                        updateScore(10);
+                        playSound('correct');
+                        showToast("Correct! +10 bonus points!", "success");
+                        currentQuizIndex = (currentQuizIndex + 1) % QUIZ_QUESTIONS.length;
+                        renderQuizQuestion();
+                    } else {
+                        playSound('wrong');
+                        btn.classList.add('border-rose-500', 'bg-rose-950/60');
+                        showToast("Not quite — review the Field Guide and try again!", "error");
+                    }
+                };
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        // =========================================================================
+        // 8. HTML5 DRAG-AND-DROP GLOBAL EVENT BINDINGS
+        // =========================================================================
+        function bindGlobalDropZones() {
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const draggedId = e.dataTransfer.getData('text/plain');
+                    const stage = e.dataTransfer.getData('stage');
+
+                    if (stage === '1' && zone.dataset.target) {
+                        attemptStage1Match(draggedId, zone.dataset.target);
+                    } else if (stage === '2' && zone.dataset.bucket) {
+                        attemptStage2Match(draggedId, zone.dataset.bucket);
+                    } else if (stage === '3' && zone.dataset.plate) {
+                        attemptStage3Match(draggedId, zone.dataset.plate);
+                    }
+                });
+            });
+        }
+
+        // =========================================================================
+        // 9. HINT SYSTEM & RESET STAGE
+        // =========================================================================
+        function useHint() {
+            if (score < 5) {
+                showToast("You need at least 5 points to use a hint!", "error");
+                return;
+            }
+            updateScore(-5);
+            playSound('pickup');
+
+            if (currentStage === 1) {
+                const remaining = STAGE1_CHIPS.find(c => !s1Placed.has(c.id));
+                if (remaining) {
+                    const dz = document.getElementById(`dz-${remaining.id}`);
+                    dz.classList.add('ring-4', 'ring-amber-400');
+                    setTimeout(() => dz.classList.remove('ring-4', 'ring-amber-400'), 2000);
+                    showToast(`Hint: Place "${remaining.label}" in the glowing slot!`, "info");
+                }
+            } else if (currentStage === 2) {
+                const remaining = STAGE2_CARDS.find(c => !s2Placed.has(c.id));
+                if (remaining) {
+                    const bucket = document.querySelector(`[data-bucket="${remaining.target}"]`);
+                    bucket.classList.add('ring-4', 'ring-amber-400');
+                    setTimeout(() => bucket.classList.remove('ring-4', 'ring-amber-400'), 2000);
+                    showToast(`Hint: "${remaining.text.slice(0, 36)}..." goes in the highlighted bucket!`, "info");
+                }
+            } else if (currentStage === 3) {
+                const remaining = STAGE3_PLATES.find(p => !s3Placed.has(p.id));
+                if (remaining) {
+                    const pz = document.getElementById(`pz-${remaining.id}`);
+                    pz.classList.add('ring-4', 'ring-amber-400');
+                    setTimeout(() => pz.classList.remove('ring-4', 'ring-amber-400'), 2000);
+                    showToast(`Hint: "${remaining.label}" belongs in the glowing region!`, "info");
+                }
+            }
+        }
+
+        function resetCurrentStage() {
+            playSound('pickup');
+            if (currentStage === 1) initStage1();
+            if (currentStage === 2) initStage2();
+            if (currentStage === 3) initStage3();
+            showToast(`Stage ${currentStage} has been reset!`, "info");
+        }
+
+        // =========================================================================
+        // 10. STAGE 3 CONVECTION & PLATE TECTONICS CANVAS ANIMATION
+        // =========================================================================
+        const convCanvas = document.getElementById('convection-canvas');
+        const convCtx = convCanvas.getContext('2d');
+        let convTime = 0;
+
+        function setBoundaryMode(mode) {
+            boundaryMode = mode;
+            document.querySelectorAll('.boundary-btn').forEach(b => {
+                b.className = "boundary-btn px-2 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600";
+            });
+            document.getElementById(`btn-${mode}`).className = "boundary-btn px-2 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow";
+
+            const exp = document.getElementById('boundary-explanation');
+            if (mode === 'divergent') {
+                exp.innerHTML = `<strong class="text-orange-400">Divergent Boundary (Pulling Apart):</strong> Rising hot magma in the asthenosphere pushes two lithospheric plates apart, forming mid-ocean ridges and rift valleys!`;
+            } else if (mode === 'convergent') {
+                exp.innerHTML = `<strong class="text-rose-400">Convergent Boundary (Subduction):</strong> Sinking convection currents pull plates together. Denser oceanic lithosphere dives beneath continental lithosphere, creating trenches and volcanoes!`;
+            } else {
+                exp.innerHTML = `<strong class="text-sky-400">Transform Boundary (Sliding Past):</strong> Two lithospheric plates grind horizontally past one another along a fault (like the San Andreas Fault), triggering shallow earthquakes!`;
+            }
+        }
+
+        function resizeConvectionCanvas() {
+            if (!convCanvas) return;
+            const rect = convCanvas.parentElement.getBoundingClientRect();
+            convCanvas.width = rect.width || 340;
+            convCanvas.height = rect.height || 192;
+        }
+
+        function animateConvection() {
+            convTime += 0.03;
+            const w = convCanvas.width;
+            const h = convCanvas.height;
+
+            if (w > 0 && h > 0) {
+                convCtx.clearRect(0, 0, w, h);
+
+                // Background Asthenosphere gradient
+                const grad = convCtx.createLinearGradient(0, h * 0.35, 0, h);
+                grad.addColorStop(0, '#ea580c');
+                grad.addColorStop(1, '#7f1d1d');
+                convCtx.fillStyle = grad;
+                convCtx.fillRect(0, h * 0.35, w, h * 0.65);
+
+                // Sky
+                convCtx.fillStyle = '#090d16';
+                convCtx.fillRect(0, 0, w, h * 0.35);
+
+                // Labels inside canvas
+                convCtx.fillStyle = 'rgba(255,255,255,0.75)';
+                convCtx.font = 'bold 10px Inter, sans-serif';
+                convCtx.fillText('LITHOSPHERE (Tectonic Plates)', 10, h * 0.14);
+                convCtx.fillText('ASTHENOSPHERE (Convection Cells)', 10, h * 0.92);
+
+                const midX = w / 2;
+                const plateY = h * 0.22;
+                const plateH = h * 0.15;
+
+                // Draw Convection Loops in Asthenosphere
+                convCtx.strokeStyle = '#fde047';
+                convCtx.lineWidth = 2;
+                convCtx.setLineDash([5, 5]);
+                convCtx.lineDashOffset = (boundaryMode === 'convergent') ? convTime * 22 : -convTime * 22;
+
+                // Left Convection Cell
+                convCtx.beginPath();
+                convCtx.ellipse(midX - w * 0.22, h * 0.65, w * 0.16, h * 0.22, 0, 0, Math.PI * 2);
+                convCtx.stroke();
+
+                // Right Convection Cell
+                convCtx.beginPath();
+                convCtx.ellipse(midX + w * 0.22, h * 0.65, w * 0.16, h * 0.22, 0, 0, Math.PI * 2);
+                convCtx.stroke();
+                convCtx.setLineDash([]);
+
+                // Draw Lithospheric Plates based on Boundary Mode
+                const shift = Math.sin(convTime) * 10;
+
+                if (boundaryMode === 'divergent') {
+                    // Plates pulling apart with magma plume in middle
+                    const gap = 14 + Math.abs(shift);
+                    convCtx.fillStyle = '#ef4444';
+                    convCtx.beginPath();
+                    convCtx.moveTo(midX - gap, plateY + plateH);
+                    convCtx.lineTo(midX, plateY - 4);
+                    convCtx.lineTo(midX + gap, plateY + plateH);
+                    convCtx.fill();
+
+                    // Left Plate
+                    convCtx.fillStyle = '#475569';
+                    convCtx.fillRect(10, plateY, midX - gap - 10, plateH);
+                    // Right Plate
+                    convCtx.fillStyle = '#15803d';
+                    convCtx.fillRect(midX + gap, plateY, w - (midX + gap) - 10, plateH);
+
+                } else if (boundaryMode === 'convergent') {
+                    // Oceanic plate subducting under Continental plate
+                    convCtx.fillStyle = '#334155';
+                    convCtx.beginPath();
+                    convCtx.moveTo(10, plateY + 4);
+                    convCtx.lineTo(midX - 5, plateY + 4);
+                    convCtx.lineTo(midX + 35, plateY + plateH + 28);
+                    convCtx.lineTo(midX + 22, plateY + plateH + 34);
+                    convCtx.lineTo(midX - 15, plateY + plateH + 4);
+                    convCtx.lineTo(10, plateY + plateH + 4);
+                    convCtx.closePath();
+                    convCtx.fill();
+
+                    // Continental Plate overriding
+                    convCtx.fillStyle = '#16a34a';
+                    convCtx.fillRect(midX - 8, plateY - 4, w - midX - 2, plateH + 4);
+                    // Mountain uplift
+                    convCtx.fillStyle = '#94a3b8';
+                    convCtx.beginPath();
+                    convCtx.moveTo(midX + 10, plateY - 4);
+                    convCtx.lineTo(midX + 28, plateY - 22);
+                    convCtx.lineTo(midX + 46, plateY - 4);
+                    convCtx.fill();
+
+                } else {
+                    // Transform Boundary (Sliding horizontally)
+                    convCtx.fillStyle = '#475569';
+                    convCtx.fillRect(10, plateY + shift * 0.5, midX - 14, plateH);
+
+                    convCtx.fillStyle = '#15803d';
+                    convCtx.fillRect(midX + 4, plateY - shift * 0.5, w - midX - 14, plateH);
+
+                    // Fault line spark
+                    convCtx.strokeStyle = '#facc15';
+                    convCtx.lineWidth = 2.5;
+                    convCtx.beginPath();
+                    convCtx.moveTo(midX, plateY - 12);
+                    convCtx.lineTo(midX, plateY + plateH + 12);
+                    convCtx.stroke();
+                }
+            }
+            requestAnimationFrame(animateConvection);
+        }
+
+        // =========================================================================
+        // 11. WINDOW ONLOAD INITIALIZATION
+        // =========================================================================
+        window.onload = function () {
+            initStage1();
+            initStage2();
+            initStage3();
+            bindGlobalDropZones();
+            resizeConvectionCanvas();
+            animateConvection();
+            window.addEventListener('resize', resizeConvectionCanvas);
+        };
+    </script>
+</body>
+</html>
