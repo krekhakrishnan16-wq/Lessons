@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Year Friends — Classroom Spin Wheel</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fredoka for high-visibility classroom projection -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45); }
+      50% { box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#0f172a] text-slate-100 min-h-screen flex flex-col selection:bg-amber-400 selection:text-slate-950 overflow-x-hidden">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Toast Notification Banner (No alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Minimal, Screen-Share-Clean Top Bar -->
+  <header class="w-full px-4 sm:px-8 py-4 flex items-center justify-between gap-3 border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20">
+        🎆
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
+          New Year Friends
+        </h1>
+        <p class="text-xs text-slate-400 hidden sm:block">Spin to match New Year buddies &amp; share a wish in Zoom chat!</p>
+      </div>
+    </div>
+
+    <!-- Subtle Teacher Controls (Uncluttered for Zoom Screen Share) -->
+    <div class="flex items-center gap-2 sm:gap-2.5">
+      <button
+        id="soundToggleBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 flex items-center gap-1.5 transition active:scale-95"
+        title="Toggle Wheel Sound Effects"
+      >
+        <span id="soundIcon">🔊</span>
+        <span class="hidden md:inline" id="soundLabel">Sound On</span>
+      </button>
+
+      <button
+        id="openHistoryDrawerBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 flex items-center gap-1.5 transition active:scale-95"
+      >
+        <span>🥂</span>
+        <span>Pairs (<span id="headerPairsCount">0</span>)</span>
+      </button>
+
+      <button
+        id="openRosterDrawerBtn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-300 flex items-center gap-1.5 transition active:scale-95"
+      >
+        <span>📋</span>
+        <span>Manage Roster (<span id="headerActiveCount">12</span>)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CLASSROOM STAGE: ONLY SPIN WHEEL (LEFT) & 2 SELECTED NAMES SPOTLIGHT (RIGHT) -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+    <!-- LEFT STAGE: Festive Spin Wheel (6 Columns) -->
+    <section class="lg:col-span-6 flex flex-col items-center justify-center">
+      <!-- Responsive Wheel Wrapper -->
+      <div id="wheelContainer" class="relative w-full max-w-[440px] aspect-square flex items-center justify-center">
+        <!-- Top Pointer Arrow -->
+        <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)] pointer-events-none">
+          <svg width="46" height="50" viewBox="0 0 46 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M23 48L4.5 13C2.5 9.2 5.2 4.5 9.5 4.5H36.5C40.8 4.5 43.5 9.2 41.5 13L23 48Z" fill="#FBBF24" stroke="#0F172A" stroke-width="3.5"/>
+            <circle cx="23" cy="15.5" r="5" fill="#0F172A"/>
+          </svg>
+        </div>
+
+        <!-- Spin Wheel Canvas -->
+        <canvas id="wheelCanvas" class="w-full h-full rounded-full shadow-[0_0_65px_rgba(251,191,36,0.2)] cursor-pointer"></canvas>
+
+        <!-- Center Spin Hub -->
+        <button
+          id="centerHubBtn"
+          type="button"
+          class="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-950 border-4 border-amber-400 shadow-2xl flex flex-col items-center justify-center text-white font-display font-bold tracking-wide hover:scale-105 active:scale-95 transition z-20 group"
+          title="Click to Spin"
+        >
+          <span class="text-[11px] text-amber-300 uppercase tracking-widest group-hover:text-amber-200">Spin</span>
+          <span class="text-lg sm:text-xl leading-none mt-0.5">2027</span>
+        </button>
+      </div>
+
+      <!-- Primary Spin Controls Below Wheel -->
+      <div class="w-full max-w-[440px] mt-6 flex flex-col sm:flex-row items-center gap-3">
+        <button
+          id="primarySpinBtn"
+          type="button"
+          class="w-full flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-slate-950 font-display font-bold text-lg sm:text-xl shadow-xl shadow-orange-500/25 transition transform active:scale-95 flex items-center justify-center gap-2.5"
+        >
+          <span>🎡</span>
+          <span id="primarySpinLabel">Spin for New Year Pair</span>
+        </button>
+
+        <button
+          id="modeToggleBtn"
+          type="button"
+          class="w-full sm:w-auto px-4 py-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition active:scale-95 whitespace-nowrap"
+          title="Switch between Auto-Pair (spins twice) and Step-by-Step (1 spin per student)"
+        >
+          Mode: <span id="modeLabel" class="text-amber-300">Auto-Pair</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT STAGE: High-Contrast Hero Spotlight Card for the 2 Selected Names (6 Columns) -->
+    <section class="lg:col-span-6 flex flex-col justify-center">
+      <div class="bg-white text-slate-900 rounded-[2rem] p-6 sm:p-9 shadow-[0_25px_70px_rgba(0,0,0,0.55)] border-4 border-amber-400/90 relative overflow-hidden">
+        <!-- Subtle top accent bar -->
+        <div class="absolute top-0 inset-x-0 h-2.5 bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-600"></div>
+
+        <!-- Status Badge -->
+        <div class="flex items-center justify-between gap-2 mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs sm:text-sm font-extrabold uppercase tracking-wider">
+            <span>✨</span> New Year Friends Match
+          </span>
+          <span id="stageStatusText" class="text-xs sm:text-sm font-semibold text-slate-500">
+            Ready to spin!
+          </span>
+        </div>
+
+        <!-- HERO DISPLAY OF THE 2 SELECTED NAMES -->
+        <div class="my-4 sm:my-6 flex flex-col items-center text-center gap-4">
+          <!-- Friend 1 Box -->
+          <div id="friend1Box" class="w-full py-5 px-5 rounded-2xl bg-slate-100 border-2 border-slate-200 transition-all duration-300">
+            <div class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">New Year Friend 1</div>
+            <div id="friend1Display" class="font-display text-3xl sm:text-5xl font-bold text-slate-300 tracking-tight break-words">
+              Waiting...
+            </div>
+          </div>
+
+          <!-- Center Festive Connector -->
+          <div class="flex items-center justify-center gap-3 text-amber-500 font-display font-bold text-2xl sm:text-3xl select-none">
+            <span>✨</span>
+            <span class="px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-600 text-base sm:text-lg uppercase tracking-widest">
+              &amp;
+            </span>
+            <span>✨</span>
+          </div>
+
+          <!-- Friend 2 Box -->
+          <div id="friend2Box" class="w-full py-5 px-5 rounded-2xl bg-slate-100 border-2 border-slate-200 transition-all duration-300">
+            <div class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">New Year Friend 2</div>
+            <div id="friend2Display" class="font-display text-3xl sm:text-5xl font-bold text-slate-300 tracking-tight break-words">
+              Waiting...
+            </div>
+          </div>
+        </div>
+
+        <!-- Classroom Prompt Banner -->
+        <div id="activityPromptBox" class="mt-6 p-4 rounded-2xl bg-indigo-50 border border-indigo-200/80 text-center">
+          <p class="text-sm sm:text-base font-semibold text-indigo-950">
+            💌 Write a <span class="text-indigo-600 font-bold">New Year message</span> or create a <span class="text-rose-600 font-bold">greeting card</span> for each other!
+          </p>
+        </div>
+
+        <!-- ONE-CLICK COPY FOR ZOOM CHAT ACTIONS -->
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch gap-3">
+          <button
+            id="copyZoomMessageBtn"
+            type="button"
+            disabled
+            class="flex-1 px-5 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-base shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2.5"
+          >
+            <span id="copyBtnIcon">📋</span>
+            <span id="copyBtnText">Copy Pair for Zoom Chat</span>
+          </button>
+
+          <button
+            id="copyNamesOnlyBtn"
+            type="button"
+            disabled
+            class="px-4 py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:bg-slate-100 disabled:text-slate-300 disabled:cursor-not-allowed text-slate-800 font-bold text-sm border border-slate-300 transition active:scale-95 whitespace-nowrap"
+            title="Copy only Name 1 & Name 2"
+          >
+            Copy Names Only
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SLIDE-OVER DRAWER 1: MANAGE STUDENT ROSTER (Hidden during live projection) -->
+  <div id="rosterDrawerBackdrop" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm transition-opacity">
+    <aside class="fixed top-0 right-0 h-full w-full max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl p-6 flex flex-col gap-5 overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2">
+            <span>📋</span> Manage Class Roster
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Close this drawer before screen sharing with students.</p>
+        </div>
+        <button id="closeRosterDrawerBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Smart Zoom Chat / Name List Parser Input -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label for="rosterTextarea" class="text-xs font-bold uppercase tracking-wider text-amber-300">
+            Paste Names or Zoom Saved Chat
+          </label>
+          <span id="drawerCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            12 Active
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Paste one student per line, or paste raw Zoom chat logs (<code class="text-slate-300">10:05:12 From Name to Everyone:</code>)—timestamps are stripped automatically!
+        </p>
+        <textarea
+          id="rosterTextarea"
+          rows="10"
+          placeholder="Paste student names or Zoom chat log here..."
+          class="w-full rounded-2xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-sm text-slate-100 p-3.5 outline-none transition resize-y leading-relaxed"
+        ></textarea>
+      </div>
+
+      <!-- Quick Roster Action Buttons -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cleanExtractBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <span>✨</span> Extract &amp; Clean Names
+        </button>
+        <button id="shuffleWheelBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <span>🔀</span> Shuffle Wheel
+        </button>
+        <button id="resetAllBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition">
+          🔄 Reset All Students
+        </button>
+        <button id="loadSampleBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
+          Load Sample Class
+        </button>
+      </div>
+
+      <!-- Pairing Options -->
+      <div class="pt-3 border-t border-slate-800 flex flex-col gap-3">
+        <label class="flex items-center gap-3 text-sm text-slate-200 cursor-pointer select-none">
+          <input id="autoRemoveCheckbox" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 bg-slate-950 border-slate-700" />
+          <span>Remove selected students from wheel after pairing</span>
+        </label>
+        <label class="flex items-center gap-3 text-sm text-slate-200 cursor-pointer select-none">
+          <input id="excludeHostCheckbox" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 bg-slate-950 border-slate-700" />
+          <span>Ignore "Teacher / Host / Me" in Zoom chat</span>
+        </label>
+      </div>
+
+      <div class="mt-auto pt-4">
+        <button id="doneRosterBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-sm shadow-lg transition active:scale-95">
+          Done — Back to Classroom Screen
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- SLIDE-OVER DRAWER 2: MATCHED PAIRS HISTORY -->
+  <div id="historyDrawerBackdrop" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm transition-opacity">
+    <aside class="fixed top-0 right-0 h-full w-full max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl p-6 flex flex-col gap-4 overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2">
+            <span>🥂</span> Matched Pairs (<span id="drawerPairsCount">0</span>)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Click any pair to copy for Zoom chat.</p>
+        </div>
+        <button id="closeHistoryDrawerBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Pairs List -->
+      <div id="matchedPairsContainer" class="flex-1 flex flex-col gap-2.5 overflow-y-auto pr-1">
+        <div id="emptyHistoryState" class="text-center py-12 px-4 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800">
+          <div class="text-3xl mb-2">🎡</div>
+          <p class="text-sm text-slate-400">No pairs matched yet. Spin the wheel to match your first New Year friends!</p>
+        </div>
+      </div>
+
+      <!-- History Footer Actions -->
+      <div class="pt-4 border-t border-slate-800 flex flex-col gap-2.5">
+        <button id="copyAllPairsBtn" type="button" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+          <span>📋</span> Copy All Pairs for Zoom Chat
+        </button>
+        <button id="clearHistoryResetBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+          Clear History &amp; Restore All Students
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * NEW YEAR FRIENDS — STREAMLINED CLASSROOM SPIN WHEEL
+     * Focused screen-share layout with Web Audio API ticks & Zoom chat copy
+     * ============================================================================
+     */
+
+    // --- 1. SAMPLE DATA & HIGH-CONTRAST WHEEL COLORS ---
+    const SAMPLE_CLASS = [
+      "Maya Lin",
+      "Liam Patel",
+      "Sofia Gomez",
+      "Noah Kim",
+      "Ava Brooks",
+      "Ethan Carter",
+      "Zoe Alvarez",
+      "Lucas Chen",
+      "Chloe Bennett",
+      "Mateo Silva",
+      "Aria Sharma",
+      "Leo Wright"
+    ];
+
+    // High-contrast festive colors: warm gold, coral, emerald, sky-blue, violet, orange
+    const WHEEL_COLORS = [
+      "#F59E0B", // Warm Gold
+      "#F43F5E", // Coral Rose
+      "#10B981", // Emerald
+      "#0EA5E9", // Sky Blue
+      "#8B5CF6", // Vivid Violet
+      "#F97316"  // Tangerine
+    ];
+
+    // --- 2. APPLICATION STATE ---
+    const state = {
+      allStudents: [...SAMPLE_CLASS],
+      activeStudents: [...SAMPLE_CLASS],
+      matchedPairs: [],
+      currentPair: {
+        friend1: null,
+        friend2: null
+      },
+      spinMode: "auto", // "auto" (spins twice) or "step" (1 by 1)
+      isSpinning: false,
+      wheelAngle: 0,
+      lastTickSlice: -1,
+      soundEnabled: true
+    };
+
+    // --- 3. DOM REFERENCES ---
+    const wheelContainer = document.getElementById("wheelContainer");
+    const wheelCanvas = document.getElementById("wheelCanvas");
+    const wheelCtx = wheelCanvas.getContext("2d");
+
+    const primarySpinBtn = document.getElementById("primarySpinBtn");
+    const primarySpinLabel = document.getElementById("primarySpinLabel");
+    const centerHubBtn = document.getElementById("centerHubBtn");
+    const modeToggleBtn = document.getElementById("modeToggleBtn");
+    const modeLabel = document.getElementById("modeLabel");
+
+    const stageStatusText = document.getElementById("stageStatusText");
+    const friend1Box = document.getElementById("friend1Box");
+    const friend2Box = document.getElementById("friend2Box");
+    const friend1Display = document.getElementById("friend1Display");
+    const friend2Display = document.getElementById("friend2Display");
+
+    const copyZoomMessageBtn = document.getElementById("copyZoomMessageBtn");
+    const copyNamesOnlyBtn = document.getElementById("copyNamesOnlyBtn");
+    const copyBtnIcon = document.getElementById("copyBtnIcon");
+    const copyBtnText = document.getElementById("copyBtnText");
+
+    // Drawers & Inputs
+    const rosterDrawerBackdrop = document.getElementById("rosterDrawerBackdrop");
+    const historyDrawerBackdrop = document.getElementById("historyDrawerBackdrop");
+    const rosterTextarea = document.getElementById("rosterTextarea");
+    const autoRemoveCheckbox = document.getElementById("autoRemoveCheckbox");
+    const excludeHostCheckbox = document.getElementById("excludeHostCheckbox");
+
+    const headerActiveCount = document.getElementById("headerActiveCount");
+    const drawerCountBadge = document.getElementById("drawerCountBadge");
+    const headerPairsCount = document.getElementById("headerPairsCount");
+    const drawerPairsCount = document.getElementById("drawerPairsCount");
+
+    const matchedPairsContainer = document.getElementById("matchedPairsContainer");
+    const emptyHistoryState = document.getElementById("emptyHistoryState");
+
+    // --- 4. WEB AUDIO API SOUND EFFECTS (NO EXTERNAL FILES) ---
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playWheelTick() {
+      if (!state.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.035);
+
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.04);
+      } catch (e) {}
+    }
+
+    function playCelebrationChime(isCompletePair = true) {
+      if (!state.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const notes = isCompletePair ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25];
+        notes.forEach((freq, idx) => {
+          const startTime = audioCtx.currentTime + idx * 0.09;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.16, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // --- 5. TOAST FEEDBACK (REPLACES alert()) ---
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const styles = {
+        info: "bg-slate-800 border-slate-700 text-white",
+        success: "bg-emerald-900/95 border-emerald-500/60 text-emerald-100",
+        warning: "bg-amber-900/95 border-amber-500/60 text-amber-100"
+      };
+      toast.className = `px-4 py-3 rounded-2xl border shadow-2xl text-sm font-semibold animate-pop-in pointer-events-auto ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        toast.style.transition = "all 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 2600);
+    }
+
+    // --- 6. SMART ROSTER & ZOOM SAVED CHAT PARSER ---
+    function parseStudentInput(rawText) {
+      const lines = rawText.split(/\r?\n/);
+      const seen = new Set();
+      const extracted = [];
+      const ignoreHost = excludeHostCheckbox.checked;
+
+      // Matches Zoom saved chat lines like:
+      // "10:15:22 From Maya Lin to Everyone:" or "10:15:22 From Maya Lin (Direct Message):"
+      const zoomLineRegex = /^\d{1,2}:\d{2}(?::\d{2})?\s+From\s+(.+?)(?:\s+to\s+Everyone|\s+\(Direct Message\)|\s*:)/i;
+      let isZoomLog = false;
+
+      for (let raw of lines) {
+        let line = raw.trim();
+        if (!line) continue;
+
+        const match = line.match(zoomLineRegex);
+        if (match && match[1]) {
+          isZoomLog = true;
+          line = match[1].trim();
+        } else if (isZoomLog) {
+          // Skip message content lines inside a Zoom chat log
+          continue;
+        }
+
+        line = line.replace(/:+$/, "").trim();
+        if (!line) continue;
+
+        if (ignoreHost) {
+          const lower = line.toLowerCase();
+          if (
+            lower === "me" ||
+            lower === "host" ||
+            lower === "teacher" ||
+            lower.includes("(host)") ||
+            lower.includes("(teacher)")
+          ) {
+            continue;
+          }
+        }
+
+        const key = line.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          extracted.push(line);
+        }
+      }
+
+      return { names: extracted, isZoomLog };
+    }
+
+    function syncRosterFromTextarea(cleanTextarea = false) {
+      const { names, isZoomLog } = parseStudentInput(rosterTextarea.value);
+      state.allStudents = names;
+
+      const pairedNames = new Set();
+      if (autoRemoveCheckbox.checked) {
+        state.matchedPairs.forEach((p) => {
+          pairedNames.add(p.friend1.toLowerCase());
+          pairedNames.add(p.friend2.toLowerCase());
+        });
+      }
+
+      state.activeStudents = names.filter((n) => !pairedNames.has(n.toLowerCase()));
+
+      if (cleanTextarea && names.length > 0) {
+        rosterTextarea.value = names.join("\n");
+        showToast(
+          isZoomLog
+            ? `Extracted ${names.length} unique students from Zoom chat!`
+            : `Cleaned list: ${names.length} unique students ready.`,
+          "success"
+        );
+      }
+
+      updateCountBadges();
+      drawWheel();
+    }
+
+    function updateCountBadges() {
+      const count = state.activeStudents.length;
+      headerActiveCount.textContent = count;
+      drawerCountBadge.textContent = `${count} Active`;
+      headerPairsCount.textContent = state.matchedPairs.length;
+      drawerPairsCount.textContent = state.matchedPairs.length;
+    }
+
+    // --- 7. RESPONSIVE SPIN WHEEL RENDERER ---
+    function resizeWheelCanvas() {
+      const rect = wheelContainer.getBoundingClientRect();
+      const size = Math.max(260, Math.floor(rect.width));
+      const dpr = window.devicePixelRatio || 1;
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      wheelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const rect = wheelContainer.getBoundingClientRect();
+      const size = Math.max(260, Math.floor(rect.width));
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 10;
+
+      wheelCtx.clearRect(0, 0, size, size);
+
+      const students = state.activeStudents;
+      const count = students.length;
+
+      // Outer gold bezel ring
+      wheelCtx.save();
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+      wheelCtx.fillStyle = "#1e293b";
+      wheelCtx.fill();
+      wheelCtx.lineWidth = 5;
+      wheelCtx.strokeStyle = "#fbbf24";
+      wheelCtx.stroke();
+      wheelCtx.restore();
+
+      if (count === 0) {
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        wheelCtx.fillStyle = "#0f172a";
+        wheelCtx.fill();
+        wheelCtx.fillStyle = "#94a3b8";
+        wheelCtx.font = "600 15px Inter, sans-serif";
+        wheelCtx.textAlign = "center";
+        wheelCtx.textBaseline = "middle";
+        wheelCtx.fillText("Open 'Manage Roster' to add students", cx, cy - 55);
+        wheelCtx.restore();
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = state.wheelAngle + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+        const name = students[i];
+
+        const isAlreadyFriend1 =
+          state.currentPair.friend1 &&
+          state.currentPair.friend1.toLowerCase() === name.toLowerCase();
+
+        // Slice wedge
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.arc(cx, cy, radius, startAngle, endAngle);
+        wheelCtx.closePath();
+
+        wheelCtx.fillStyle = isAlreadyFriend1
+          ? "#334155"
+          : WHEEL_COLORS[i % WHEEL_COLORS.length];
+        wheelCtx.fill();
+
+        wheelCtx.lineWidth = 2;
+        wheelCtx.strokeStyle = "rgba(15, 23, 42, 0.5)";
+        wheelCtx.stroke();
+
+        // Student Name text
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(startAngle + sliceAngle / 2);
+
+        const fontSize = count > 24 ? 12 : count > 16 ? 14 : count > 10 ? 16 : 18;
+        wheelCtx.font = `700 ${fontSize}px Inter, sans-serif`;
+        wheelCtx.fillStyle = isAlreadyFriend1 ? "#94a3b8" : "#ffffff";
+        wheelCtx.textAlign = "right";
+        wheelCtx.textBaseline = "middle";
+        wheelCtx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        wheelCtx.shadowBlur = 4;
+
+        const maxTextWidth = radius * 0.62;
+        let label = name;
+        if (wheelCtx.measureText(label).width > maxTextWidth) {
+          while (label.length > 3 && wheelCtx.measureText(label + "…").width > maxTextWidth) {
+            label = label.slice(0, -1);
+          }
+          label += "…";
+        }
+
+        wheelCtx.fillText(label, radius - 20, 0);
+        wheelCtx.restore();
+      }
+
+      // Decorative rim lights
+      const bulbCount = Math.max(12, count * 2);
+      for (let b = 0; b < bulbCount; b++) {
+        const angle = state.wheelAngle + (b * Math.PI * 2) / bulbCount;
+        const bx = cx + Math.cos(angle) * (radius + 1.5);
+        const by = cy + Math.sin(angle) * (radius + 1.5);
+        wheelCtx.beginPath();
+        wheelCtx.arc(bx, by, 2.5, 0, Math.PI * 2);
+        wheelCtx.fillStyle = b % 2 === 0 ? "#fef08a" : "#ffffff";
+        wheelCtx.fill();
+      }
+    }
+
+    function getSliceIndexAtPointer(angleRad, count) {
+      if (count === 0) return -1;
+      const sliceAngle = (Math.PI * 2) / count;
+      const pointerAngle = (Math.PI * 3) / 2; // Top 12 o'clock
+      const normalized = (((pointerAngle - angleRad) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(normalized / sliceAngle) % count;
+    }
+
+    // --- 8. SPIN ANIMATION & PAIRING MECHANICS ---
+    function spinOnce(excludeName = null) {
+      return new Promise((resolve) => {
+        const candidates = state.activeStudents;
+        const valid = candidates
+          .map((name, idx) => ({ name, idx }))
+          .filter((item) => !excludeName || item.name.toLowerCase() !== excludeName.toLowerCase());
+
+        if (valid.length === 0) {
+          resolve(null);
+          return;
+        }
+
+        const picked = valid[Math.floor(Math.random() * valid.length)];
+        const targetIndex = picked.idx;
+        const count = candidates.length;
+        const sliceAngle = (Math.PI * 2) / count;
+
+        const pointerAngle = (Math.PI * 3) / 2;
+        const jitter = (Math.random() - 0.5) * sliceAngle * 0.6;
+        const desiredCenter = targetIndex * sliceAngle + sliceAngle / 2 + jitter;
+
+        const currentMod = ((state.wheelAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let deltaAngle = pointerAngle - desiredCenter - currentMod;
+        while (deltaAngle < 0) deltaAngle += Math.PI * 2;
+
+        const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+        const totalRotation = deltaAngle + extraSpins;
+
+        const startAngle = state.wheelAngle;
+        const duration = 3100;
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const easeOut = 1 - Math.pow(1 - progress, 4);
+          state.wheelAngle = startAngle + totalRotation * easeOut;
+
+          const currentSlice = getSliceIndexAtPointer(state.wheelAngle, count);
+          if (currentSlice !== state.lastTickSlice) {
+            state.lastTickSlice = currentSlice;
+            playWheelTick();
+          }
+
+          drawWheel();
+
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            state.wheelAngle = startAngle + totalRotation;
+            drawWheel();
+            resolve(candidates[targetIndex]);
+          }
+        }
+
+        requestAnimationFrame(step);
+      });
+    }
+
+    async function handleSpinClick() {
+      if (state.isSpinning) return;
+
+      if (state.activeStudents.length < 2) {
+        showToast("Need at least 2 students on the wheel! Open 'Manage Roster' to reset or add names.", "warning");
+        return;
+      }
+
+      // Clear previous completed pair before spinning for a new pair
+      if (state.currentPair.friend1 && state.currentPair.friend2) {
+        clearSpotlightDisplay();
+      }
+
+      state.isSpinning = true;
+      setSpinControlsDisabled(true);
+
+      if (state.spinMode === "auto") {
+        // Auto-Pair: spins for Friend 1, highlights briefly, then spins for Friend 2
+        stageStatusText.textContent = "🎡 Spinning for Friend 1...";
+        const first = await spinOnce(null);
+        if (!first) {
+          finishTurn();
+          return;
+        }
+
+        state.currentPair.friend1 = first;
+        renderSpotlightCard();
+        playCelebrationChime(false);
+        drawWheel();
+
+        stageStatusText.textContent = `✨ ${first} selected! Spinning for Friend 2...`;
+        await new Promise((r) => setTimeout(r, 850));
+
+        const second = await spinOnce(first);
+        if (second) {
+          state.currentPair.friend2 = second;
+          renderSpotlightCard();
+          finalizePair(first, second);
+        }
+        finishTurn();
+      } else {
+        // Step-by-Step: 1 click per student
+        if (!state.currentPair.friend1) {
+          stageStatusText.textContent = "🎡 Spinning for Friend 1...";
+          const first = await spinOnce(null);
+          if (first) {
+            state.currentPair.friend1 = first;
+            renderSpotlightCard();
+            playCelebrationChime(false);
+            drawWheel();
+            stageStatusText.textContent = `Now spin for ${first}'s New Year Friend!`;
+            primarySpinLabel.textContent = "Spin for Friend 2";
+          }
+          finishTurn();
+        } else {
+          stageStatusText.textContent = "🎡 Spinning for Friend 2...";
+          const second = await spinOnce(state.currentPair.friend1);
+          if (second) {
+            state.currentPair.friend2 = second;
+            renderSpotlightCard();
+            finalizePair(state.currentPair.friend1, second);
+          }
+          finishTurn();
+        }
+      }
+    }
+
+    function finishTurn() {
+      state.isSpinning = false;
+      setSpinControlsDisabled(false);
+      if (state.spinMode === "auto" || (state.currentPair.friend1 && state.currentPair.friend2)) {
+        primarySpinLabel.textContent = "Spin for Next Pair";
+      }
+    }
+
+    function setSpinControlsDisabled(disabled) {
+      primarySpinBtn.disabled = disabled;
+      centerHubBtn.disabled = disabled;
+      primarySpinBtn.classList.toggle("opacity-60", disabled);
+      primarySpinBtn.classList.toggle("cursor-not-allowed", disabled);
+    }
+
+    // --- 9. HERO SPOTLIGHT DISPLAY & ZOOM CHAT COPY ---
+    function renderSpotlightCard() {
+      const { friend1, friend2 } = state.currentPair;
+
+      if (friend1) {
+        friend1Display.textContent = friend1;
+        friend1Display.className = "font-display text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight break-words animate-pop-in";
+        friend1Box.className = "w-full py-5 px-5 rounded-2xl bg-amber-50 border-2 border-amber-400 shadow-md transition-all duration-300";
+      } else {
+        friend1Display.textContent = "Waiting...";
+        friend1Display.className = "font-display text-3xl sm:text-5xl font-bold text-slate-300 tracking-tight break-words";
+        friend1Box.className = "w-full py-5 px-5 rounded-2xl bg-slate-100 border-2 border-slate-200 transition-all duration-300";
+      }
+
+      if (friend2) {
+        friend2Display.textContent = friend2;
+        friend2Display.className = "font-display text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight break-words animate-pop-in";
+        friend2Box.className = "w-full py-5 px-5 rounded-2xl bg-rose-50 border-2 border-rose-400 shadow-md transition-all duration-300";
+      } else {
+        friend2Display.textContent = "Waiting...";
+        friend2Display.className = "font-display text-3xl sm:text-5xl font-bold text-slate-300 tracking-tight break-words";
+        friend2Box.className = "w-full py-5 px-5 rounded-2xl bg-slate-100 border-2 border-slate-200 transition-all duration-300";
+      }
+
+      const pairComplete = Boolean(friend1 && friend2);
+      copyZoomMessageBtn.disabled = !pairComplete;
+      copyNamesOnlyBtn.disabled = !pairComplete;
+
+      if (pairComplete) {
+        copyZoomMessageBtn.classList.add("animate-pulse-glow");
+      } else {
+        copyZoomMessageBtn.classList.remove("animate-pulse-glow");
+      }
+    }
+
+    function clearSpotlightDisplay() {
+      state.currentPair.friend1 = null;
+      state.currentPair.friend2 = null;
+      renderSpotlightCard();
+      stageStatusText.textContent = "Ready to spin!";
+      primarySpinLabel.textContent =
+        state.spinMode === "auto" ? "Spin for New Year Pair" : "Spin for Friend 1";
+      drawWheel();
+    }
+
+    function finalizePair(f1, f2) {
+      playCelebrationChime(true);
+      launchConfetti();
+      stageStatusText.textContent = "🎉 New Year Friends Matched!";
+
+      // Save to history
+      state.matchedPairs.unshift({
+        id: Date.now(),
+        friend1: f1,
+        friend2: f2
+      });
+      renderMatchedPairsDrawer();
+
+      // Remove from active wheel if checked
+      if (autoRemoveCheckbox.checked) {
+        state.activeStudents = state.activeStudents.filter(
+          (n) =>
+            n.toLowerCase() !== f1.toLowerCase() &&
+            n.toLowerCase() !== f2.toLowerCase()
+        );
+        drawWheel();
+      }
+
+      updateCountBadges();
+    }
+
+    function copyTextToClipboard(text, buttonFeedback = false) {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied! Ready to paste in Zoom chat.", "success");
+        if (buttonFeedback) {
+          copyBtnIcon.textContent = "✅";
+          copyBtnText.textContent = "Copied to Clipboard!";
+          copyZoomMessageBtn.classList.remove("bg-slate-900", "hover:bg-slate-800");
+          copyZoomMessageBtn.classList.add("bg-emerald-600", "hover:bg-emerald-500");
+          setTimeout(() => {
+            copyBtnIcon.textContent = "📋";
+            copyBtnText.textContent = "Copy Pair for Zoom Chat";
+            copyZoomMessageBtn.classList.add("bg-slate-900", "hover:bg-slate-800");
+            copyZoomMessageBtn.classList.remove("bg-emerald-600", "hover:bg-emerald-500");
+          }, 2000);
+        }
+      } catch (err) {
+        showToast("Could not copy automatically.", "warning");
+      }
+      document.body.removeChild(temp);
+    }
+
+    // --- 10. MATCHED PAIRS DRAWER ---
+    function renderMatchedPairsDrawer() {
+      updateCountBadges();
+
+      if (state.matchedPairs.length === 0) {
+        matchedPairsContainer.innerHTML = "";
+        matchedPairsContainer.appendChild(emptyHistoryState);
+        emptyHistoryState.classList.remove("hidden");
+        return;
+      }
+
+      emptyHistoryState.classList.add("hidden");
+      matchedPairsContainer.innerHTML = "";
+
+      state.matchedPairs.forEach((pair, idx) => {
+        const num = state.matchedPairs.length - idx;
+        const row = document.createElement("div");
+        row.className =
+          "p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-amber-400/50 transition flex items-center justify-between gap-3";
+
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "min-w-0";
+        infoDiv.innerHTML = `
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Pair #${num}</div>
+          <div class="text-sm font-bold text-white truncate">${escapeHtml(pair.friend1)} &amp; ${escapeHtml(pair.friend2)}</div>
+        `;
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className =
+          "px-3 py-2 rounded-xl bg-slate-800 hover:bg-amber-400 text-slate-200 hover:text-slate-950 text-xs font-bold transition whitespace-nowrap";
+        copyBtn.textContent = "📋 Copy";
+        copyBtn.addEventListener("click", () => {
+          const msg = `🎉 New Year Friends Pair: ${pair.friend1} & ${pair.friend2} — Write a New Year wish or create a card for each other! ✨`;
+          copyTextToClipboard(msg, false);
+        });
+
+        row.appendChild(infoDiv);
+        row.appendChild(copyBtn);
+        matchedPairsContainer.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // --- 11. CONFETTI CELEBRATION ---
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let particles = [];
+    let confettiFrame = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      particles = [];
+
+      const palette = ["#FBBF24", "#F43F5E", "#10B981", "#0EA5E9", "#A855F7", "#F97316"];
+      for (let i = 0; i < 115; i++) {
+        particles.push({
+          x: window.innerWidth * 0.65 + (Math.random() - 0.5) * 320,
+          y: window.innerHeight * 0.45,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 1.25) * 15,
+          size: 6 + Math.random() * 6,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14
+        });
+      }
+
+      if (confettiFrame) cancelAnimationFrame(confettiFrame);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = 0;
+
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.34;
+        p.vx *= 0.985;
+        p.rot += p.vRot;
+
+        if (p.y < confettiCanvas.height + 30) {
+          alive++;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate((p.rot * Math.PI) / 180);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          confettiCtx.restore();
+        }
+      });
+
+      if (alive > 0) {
+        confettiFrame = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // --- 12. EVENT WIRING ---
+    primarySpinBtn.addEventListener("click", handleSpinClick);
+    centerHubBtn.addEventListener("click", handleSpinClick);
+    wheelCanvas.addEventListener("click", handleSpinClick);
+
+    modeToggleBtn.addEventListener("click", () => {
+      if (state.isSpinning) return;
+      state.spinMode = state.spinMode === "auto" ? "step" : "auto";
+      modeLabel.textContent = state.spinMode === "auto" ? "Auto-Pair" : "1 by 1";
+      clearSpotlightDisplay();
+    });
+
+    // Copy for Zoom Chat Buttons
+    copyZoomMessageBtn.addEventListener("click", () => {
+      const { friend1, friend2 } = state.currentPair;
+      if (!friend1 || !friend2) return;
+      const zoomMessage = `🎉 New Year Friends Pair: ${friend1} & ${friend2} — Write a New Year wish or create a card for each other! ✨`;
+      copyTextToClipboard(zoomMessage, true);
+    });
+
+    copyNamesOnlyBtn.addEventListener("click", () => {
+      const { friend1, friend2 } = state.currentPair;
+      if (!friend1 || !friend2) return;
+      copyTextToClipboard(`${friend1} & ${friend2}`, false);
+    });
+
+    // Keyboard shortcut: 'C' copies the current pair when drawers are closed
+    document.addEventListener("keydown", (e) => {
+      const drawersClosed =
+        rosterDrawerBackdrop.classList.contains("hidden") &&
+        historyDrawerBackdrop.classList.contains("hidden");
+      if (drawersClosed && (e.key === "c" || e.key === "C") && !e.ctrlKey && !e.metaKey) {
+        if (state.currentPair.friend1 && state.currentPair.friend2) {
+          copyZoomMessageBtn.click();
+        }
+      }
+    });
+
+    // Sound toggle
+    document.getElementById("soundToggleBtn").addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      document.getElementById("soundLabel").textContent = state.soundEnabled ? "Sound On" : "Muted";
+    });
+
+    // Drawer open/close
+    document.getElementById("openRosterDrawerBtn").addEventListener("click", () => {
+      rosterDrawerBackdrop.classList.remove("hidden");
+    });
+    document.getElementById("closeRosterDrawerBtn").addEventListener("click", () => {
+      rosterDrawerBackdrop.classList.add("hidden");
+    });
+    document.getElementById("doneRosterBtn").addEventListener("click", () => {
+      rosterDrawerBackdrop.classList.add("hidden");
+    });
+    rosterDrawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === rosterDrawerBackdrop) rosterDrawerBackdrop.classList.add("hidden");
+    });
+
+    document.getElementById("openHistoryDrawerBtn").addEventListener("click", () => {
+      historyDrawerBackdrop.classList.remove("hidden");
+    });
+    document.getElementById("closeHistoryDrawerBtn").addEventListener("click", () => {
+      historyDrawerBackdrop.classList.add("hidden");
+    });
+    historyDrawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === historyDrawerBackdrop) historyDrawerBackdrop.classList.add("hidden");
+    });
+
+    // Roster drawer controls
+    rosterTextarea.addEventListener("input", () => syncRosterFromTextarea(false));
+    document.getElementById("cleanExtractBtn").addEventListener("click", () => syncRosterFromTextarea(true));
+    autoRemoveCheckbox.addEventListener("change", () => syncRosterFromTextarea(false));
+    excludeHostCheckbox.addEventListener("change", () => syncRosterFromTextarea(false));
+
+    document.getElementById("shuffleWheelBtn").addEventListener("click", () => {
+      for (let i = state.activeStudents.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.activeStudents[i], state.activeStudents[j]] = [
+          state.activeStudents[j],
+          state.activeStudents[i]
+        ];
+      }
+      drawWheel();
+      showToast("Shuffled wheel order!", "info");
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      state.matchedPairs = [];
+      renderMatchedPairsDrawer();
+      syncRosterFromTextarea(false);
+      clearSpotlightDisplay();
+      showToast("All students restored to the wheel!", "success");
+    });
+
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      rosterTextarea.value = SAMPLE_CLASS.join("\n");
+      state.matchedPairs = [];
+      renderMatchedPairsDrawer();
+      syncRosterFromTextarea(true);
+      clearSpotlightDisplay();
+    });
+
+    // History drawer controls
+    document.getElementById("copyAllPairsBtn").addEventListener("click", () => {
+      if (state.matchedPairs.length === 0) {
+        showToast("No pairs matched yet!", "warning");
+        return;
+      }
+      const lines = ["🎆 New Year Friends Pairs 🎆"];
+      [...state.matchedPairs].reverse().forEach((p, idx) => {
+        lines.push(`${idx + 1}. ${p.friend1} & ${p.friend2}`);
+      });
+      copyTextToClipboard(lines.join("\n"), false);
+    });
+
+    document.getElementById("clearHistoryResetBtn").addEventListener("click", () => {
+      state.matchedPairs = [];
+      renderMatchedPairsDrawer();
+      syncRosterFromTextarea(false);
+      clearSpotlightDisplay();
+      showToast("History cleared & all students restored!", "info");
+    });
+
+    // --- 13. INITIALIZE ON LOAD ---
+    window.addEventListener("resize", resizeWheelCanvas);
+
+    window.onload = function () {
+      rosterTextarea.value = SAMPLE_CLASS.join("\n");
+      syncRosterFromTextarea(false);
+      renderMatchedPairsDrawer();
+      resizeWheelCanvas();
+    };
+  </script>
+</body>
+</html>
